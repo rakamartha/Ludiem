@@ -195,9 +195,9 @@ struct AppState {
     split_ratio2: Mutex<f64>,
     /// Horizontal split ratio for "3-grid" & "4-grid" (top row vs bottom row).
     split_vratio: Mutex<f64>,
-    /// Saved original screen rects (x, y, w, h) for docked external Windows apps
-    /// so detaching or closing Ludiem restores them cleanly.
-    docked_origins: Mutex<HashMap<isize, (i32, i32, i32, i32)>>,
+    /// Saved original screen rects ((x, y, w, h), was_topmost) for docked external
+    /// Windows apps so detaching or closing Ludiem restores them cleanly.
+    docked_origins: Mutex<HashMap<isize, ((i32, i32, i32, i32), bool)>>,
     /// Whether the split double gate currently passes: the
     /// monitor the window sits on offers >= 1920 logical px of
     /// width AND the window's inner width is >= 1600 logical px.
@@ -621,8 +621,8 @@ fn main_hwnd_raw(window: &tauri::Window) -> Option<isize> {
 }
 
 fn restore_docked_hwnd(state: &AppState, hwnd: isize) {
-    if let Some(orig) = state.docked_origins.lock().unwrap().remove(&hwnd) {
-        win_dock::restore_rect(hwnd, orig);
+    if let Some((orig_rect, was_topmost)) = state.docked_origins.lock().unwrap().remove(&hwnd) {
+        win_dock::restore_rect(hwnd, orig_rect, was_topmost);
     }
 }
 
@@ -685,15 +685,15 @@ fn sync_docked_windows(
             _ => None,
         })
         .collect();
-    let docked_pids: Vec<u32> = docked_hwnds
-        .iter()
-        .map(|h| win_dock::pid_of_hwnd(*h))
-        .filter(|p| *p != 0)
-        .collect();
     let fg = win_dock::foreground_hwnd();
-    let fg_pid = win_dock::pid_of_hwnd(fg);
-    let app_focused =
-        fg == host_hwnd || docked_hwnds.contains(&fg) || (fg_pid != 0 && docked_pids.contains(&fg_pid));
+    let app_focused = fg == host_hwnd || docked_hwnds.contains(&fg);
+    let was_topmost_map: HashMap<isize, bool> = state
+        .docked_origins
+        .lock()
+        .unwrap()
+        .iter()
+        .map(|(k, (_, tm))| (*k, *tm))
+        .collect();
 
     let mut closed_panes: Vec<(usize, isize)> = Vec::new();
     for (idx, slot) in slots.iter().enumerate() {
@@ -705,6 +705,7 @@ fn sync_docked_windows(
             closed_panes.push((pane_idx, hwnd));
             continue;
         }
+        let was_tm = was_topmost_map.get(&hwnd).copied().unwrap_or(false);
         let visible_slot = split
             && pane_idx < count
             && !blocked
@@ -712,12 +713,18 @@ fn sync_docked_windows(
             && !hidden_win
             && !picking[idx];
         if !visible_slot {
-            win_dock::tuck_behind(hwnd, host_hwnd);
+            win_dock::unpin_topmost(hwnd, host_hwnd, was_tm);
             continue;
         }
         let rect = rects[pane_idx];
         let body_y = rect.y + COMPANION_STRIP_H;
         let body_h = (rect.h - COMPANION_STRIP_H).max(80.0);
+        if !app_focused {
+            // User switched to another desktop app (or a separate dialog): remove
+            // temporary topmost so the docked window never covers other apps.
+            win_dock::unpin_topmost(hwnd, fg, was_tm);
+            continue;
+        }
         if let Some(srect) = win_dock::client_rect_to_screen(
             host_hwnd,
             (rect.x * scale).round() as i32,
@@ -725,7 +732,7 @@ fn sync_docked_windows(
             (rect.w * scale).round() as i32,
             (body_h * scale).round() as i32,
         ) {
-            let _ = win_dock::position_docked(hwnd, srect, raise_visible && app_focused);
+            let _ = win_dock::position_docked(hwnd, srect, raise_visible || app_focused);
         }
     }
 
@@ -743,13 +750,16 @@ fn sync_docked_windows(
     }
 }
 
-/// Lightweight watcher that detects when a docked external app is closed by
-/// the user or when Ludiem's window moves across the desktop.
+/// Lightweight watcher that keeps docked external windows synchronized with
+/// Ludiem's position, foreground focus (pinning HWND_TOPMOST only while Ludiem
+/// or a docked app is active and unpinning immediately when switching away),
+/// and closed-window cleanup.
 fn spawn_dock_watcher(app: tauri::AppHandle) {
     std::thread::spawn(move || {
         let mut last_pos: Option<(i32, i32)> = None;
+        let mut last_pinned: Option<bool> = None;
         loop {
-            std::thread::sleep(std::time::Duration::from_millis(140));
+            std::thread::sleep(std::time::Duration::from_millis(80));
             let state = app.state::<AppState>();
             if state
                 .shutting_down
@@ -757,14 +767,13 @@ fn spawn_dock_watcher(app: tauri::AppHandle) {
             {
                 return;
             }
-            let has_ext = state
-                .split_slots
-                .lock()
-                .unwrap()
+            let slots_snap = state.split_slots.lock().unwrap().clone();
+            let has_ext = slots_snap
                 .iter()
                 .any(|s| matches!(s, SplitSlot::External { .. }));
             if !has_ext {
                 last_pos = None;
+                last_pinned = None;
                 continue;
             }
             let Some(window) = state.main_window.lock().unwrap().clone() else {
@@ -775,17 +784,25 @@ fn spawn_dock_watcher(app: tauri::AppHandle) {
             if moved {
                 last_pos = pos_now;
             }
-            let slots_snap = state.split_slots.lock().unwrap().clone();
             let any_dead = slots_snap.iter().any(|s| {
                 matches!(s, SplitSlot::External { hwnd, .. } if !win_dock::is_valid(*hwnd))
             });
-            let mut needs_raise = false;
+            let mut needs_sync = moved || any_dead;
             if let Some(host_hwnd) = main_hwnd_raw(&window) {
                 let fg = win_dock::foreground_hwnd();
+                let docked_hwnds: Vec<isize> = slots_snap
+                    .iter()
+                    .filter_map(|s| match s {
+                        SplitSlot::External { hwnd, .. } => Some(*hwnd),
+                        _ => None,
+                    })
+                    .collect();
                 let split = *state.split_mode.lock().unwrap() && *state.gate_ok.lock().unwrap();
                 let blocked = *state.services_hidden.lock().unwrap()
                     || *state.link_open.lock().unwrap()
                     || *state.drawer_open.lock().unwrap();
+                let hidden_win = win_dock::is_minimized(host_hwnd)
+                    || !window.is_visible().unwrap_or(true);
                 let picking = *state.split_picking.lock().unwrap();
                 let layout = state.split_layout.lock().unwrap().clone();
                 let count = match layout.as_str() {
@@ -793,24 +810,30 @@ fn spawn_dock_watcher(app: tauri::AppHandle) {
                     "4-grid" => 4usize,
                     _ => 2usize,
                 };
-                if fg == host_hwnd && split && !blocked && !win_dock::is_minimized(host_hwnd) {
+                let app_focused = fg == host_hwnd || docked_hwnds.contains(&fg);
+                let should_pin = split && !blocked && !hidden_win && app_focused;
+                if last_pinned != Some(should_pin) {
+                    last_pinned = Some(should_pin);
+                    needs_sync = true;
+                } else if should_pin {
                     for (idx, s) in slots_snap.iter().enumerate() {
                         if let SplitSlot::External { hwnd, .. } = *s {
                             if idx + 1 < count
                                 && !picking[idx]
                                 && win_dock::is_valid(hwnd)
                                 && !win_dock::is_minimized(hwnd)
-                                && win_dock::is_above(host_hwnd, hwnd)
+                                && (!win_dock::is_topmost(hwnd)
+                                    || win_dock::is_above(host_hwnd, hwnd))
                             {
-                                needs_raise = true;
+                                needs_sync = true;
                                 break;
                             }
                         }
                     }
                 }
             }
-            if moved || any_dead || needs_raise {
-                sync_docked_windows(&app, &state, &window, needs_raise);
+            if needs_sync {
+                sync_docked_windows(&app, &state, &window, true);
             }
         }
     });
@@ -3721,12 +3744,13 @@ fn split_dock_window(
     })?;
     let idx = slot - 1;
 
-    // Save original window rect before first dock so Detach restores cleanly.
+    // Save original window rect & topmost flag before first dock so Detach restores cleanly.
     {
         let mut origins = state.docked_origins.lock().unwrap();
         if !origins.contains_key(&hwnd) {
             if let Some(r) = win_dock::get_rect(hwnd) {
-                origins.insert(hwnd, r);
+                let was_tm = win_dock::is_topmost(hwnd);
+                origins.insert(hwnd, (r, was_tm));
             }
         }
     }
@@ -5199,6 +5223,15 @@ pub fn run() {
                             .app_handle()
                             .global_shortcut()
                             .unregister_multiple(focus_shortcuts());
+                        // Give Windows a short beat to update GetForegroundWindow(),
+                        // then unpin docked topmost apps if focus moved to an unrelated app.
+                        let handle = window.app_handle().clone();
+                        let win_clone = window.clone();
+                        std::thread::spawn(move || {
+                            std::thread::sleep(std::time::Duration::from_millis(50));
+                            let st = handle.state::<AppState>();
+                            sync_docked_windows(&handle, &st, &win_clone, true);
+                        });
                     }
                     WindowEvent::CloseRequested { api, .. } => {
                         save_window_state(&window.app_handle(), window);

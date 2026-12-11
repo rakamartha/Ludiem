@@ -1,6 +1,6 @@
 [package]
 name = "ludiem"
-version = "0.1.0"
+version = "0.1.1"
 description = "Ludiem - lightweight multi-pane social & workspace aggregator"
 authors = ["Ludiem Contributors", "Agung Indra Oktoverianto"]
 edition = "2021"

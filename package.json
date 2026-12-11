@@ -1,6 +1,6 @@
 {
   "name": "ludiem",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "private": true,
   "description": "Ludiem - lightweight multi-pane social & workspace aggregator with 2/3/4 split view and Windows app docking.",
   "scripts": {

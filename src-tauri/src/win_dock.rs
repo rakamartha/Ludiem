@@ -45,8 +45,9 @@ mod imp {
         EnumWindows, GetClassNameW, GetForegroundWindow, GetWindow, GetWindowLongW, GetWindowRect,
         GetWindowTextLengthW, GetWindowTextW, GetWindowThreadProcessId, IsIconic, IsWindow,
         IsWindowVisible, IsZoomed, SetForegroundWindow, SetWindowPos, ShowWindow, GWL_EXSTYLE,
-        GW_HWNDPREV, GW_OWNER, HWND_TOP, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE, SWP_NOZORDER,
-        SWP_SHOWWINDOW, SW_RESTORE, SW_SHOWNORMAL, WS_EX_APPWINDOW, WS_EX_TOOLWINDOW,
+        GW_HWNDPREV, GW_OWNER, HWND_NOTOPMOST, HWND_TOPMOST, SWP_NOACTIVATE, SWP_NOMOVE,
+        SWP_NOSIZE, SWP_NOZORDER, SWP_SHOWWINDOW, SW_RESTORE, SW_SHOWNORMAL, WS_EX_APPWINDOW,
+        WS_EX_TOOLWINDOW, WS_EX_TOPMOST,
     };
 
     fn to_hwnd(raw: isize) -> HWND {
@@ -279,15 +280,11 @@ mod imp {
         unsafe { IsIconic(to_hwnd(raw)).as_bool() }
     }
 
-    pub fn pid_of_hwnd(raw: isize) -> u32 {
+    pub fn is_topmost(raw: isize) -> bool {
         if !is_valid(raw) {
-            return 0;
+            return false;
         }
-        let mut pid: u32 = 0;
-        unsafe {
-            GetWindowThreadProcessId(to_hwnd(raw), Some(&mut pid));
-        }
-        pid
+        unsafe { (GetWindowLongW(to_hwnd(raw), GWL_EXSTYLE) as u32 & WS_EX_TOPMOST.0) != 0 }
     }
 
     /// Returns true if `top_raw` sits in front of `bottom_raw` in the Windows Z-order.
@@ -327,21 +324,18 @@ mod imp {
         ))
     }
 
-    pub fn restore_rect(raw: isize, rect: (i32, i32, i32, i32)) {
+    pub fn restore_rect(raw: isize, rect: (i32, i32, i32, i32), was_topmost: bool) {
         if !is_valid(raw) {
             return;
         }
         let h = to_hwnd(raw);
+        let after = if was_topmost {
+            Some(HWND_TOPMOST)
+        } else {
+            Some(HWND_NOTOPMOST)
+        };
         unsafe {
-            let _ = SetWindowPos(
-                h,
-                None,
-                rect.0,
-                rect.1,
-                rect.2,
-                rect.3,
-                SWP_NOZORDER | SWP_NOACTIVATE,
-            );
+            let _ = SetWindowPos(h, after, rect.0, rect.1, rect.2, rect.3, SWP_NOACTIVATE);
         }
     }
 
@@ -391,7 +385,7 @@ mod imp {
     pub fn position_docked(
         raw: isize,
         screen_rect: (i32, i32, i32, i32),
-        raise: bool,
+        pin_topmost: bool,
     ) -> Result<(), DockError> {
         if !is_valid(raw) {
             return Err(DockError::Closed);
@@ -418,8 +412,8 @@ mod imp {
             let y = screen_rect.1 - it;
             let w = screen_rect.2 + il + ir;
             let h_px = screen_rect.3 + it + ib;
-            let (after, flags) = if raise {
-                (Some(HWND_TOP), SWP_NOACTIVATE | SWP_SHOWWINDOW)
+            let (after, flags) = if pin_topmost {
+                (Some(HWND_TOPMOST), SWP_NOACTIVATE | SWP_SHOWWINDOW)
             } else {
                 (None, SWP_NOZORDER | SWP_NOACTIVATE | SWP_SHOWWINDOW)
             };
@@ -433,20 +427,37 @@ mod imp {
         }
     }
 
-    pub fn tuck_behind(raw: isize, host_raw: isize) {
-        if !is_valid(raw) || !is_valid(host_raw) {
+    /// Clear temporary topmost pinning (unless the window was originally topmost)
+    /// and optionally tuck it behind `behind_raw` (e.g. Ludiem when a modal opens,
+    /// or another desktop app when the user switches away).
+    pub fn unpin_topmost(raw: isize, behind_raw: isize, was_topmost: bool) {
+        if !is_valid(raw) {
             return;
         }
+        let h = to_hwnd(raw);
         unsafe {
-            let _ = SetWindowPos(
-                to_hwnd(raw),
-                Some(to_hwnd(host_raw)),
-                0,
-                0,
-                0,
-                0,
-                SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE,
-            );
+            if !was_topmost && is_topmost(raw) {
+                let _ = SetWindowPos(
+                    h,
+                    Some(HWND_NOTOPMOST),
+                    0,
+                    0,
+                    0,
+                    0,
+                    SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE,
+                );
+            }
+            if behind_raw != 0 && behind_raw != raw && is_valid(behind_raw) {
+                let _ = SetWindowPos(
+                    h,
+                    Some(to_hwnd(behind_raw)),
+                    0,
+                    0,
+                    0,
+                    0,
+                    SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE,
+                );
+            }
         }
     }
 
@@ -536,8 +547,8 @@ mod imp {
     pub fn is_minimized(_raw: isize) -> bool {
         false
     }
-    pub fn pid_of_hwnd(_raw: isize) -> u32 {
-        0
+    pub fn is_topmost(_raw: isize) -> bool {
+        false
     }
     pub fn is_above(_top_raw: isize, _bottom_raw: isize) -> bool {
         false
@@ -545,7 +556,7 @@ mod imp {
     pub fn get_rect(_raw: isize) -> Option<(i32, i32, i32, i32)> {
         None
     }
-    pub fn restore_rect(_raw: isize, _rect: (i32, i32, i32, i32)) {}
+    pub fn restore_rect(_raw: isize, _rect: (i32, i32, i32, i32), _was_topmost: bool) {}
     pub fn client_rect_to_screen(
         _host_raw: isize,
         _x: i32,
@@ -564,7 +575,7 @@ mod imp {
             "Window docking is only supported on Windows.".to_string(),
         ))
     }
-    pub fn tuck_behind(_raw: isize, _host_raw: isize) {}
+    pub fn unpin_topmost(_raw: isize, _behind_raw: isize, _was_topmost: bool) {}
     pub fn focus_window(_raw: isize) {}
     pub fn foreground_hwnd() -> isize {
         0

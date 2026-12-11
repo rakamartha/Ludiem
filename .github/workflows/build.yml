@@ -1,4 +1,4 @@
-name: Build Sodium
+name: Build Ludiem
 on:
   push:
     branches: [main]
@@ -16,7 +16,7 @@ jobs:
         with: { node-version: 22 }
       - uses: dtolnay/rust-toolchain@stable
       - run: npm install
-      - name: Generate app icon (512x512 "Na" tile)
+      - name: Generate app icon (512x512 "Lu" tile)
         shell: powershell
         run: |
           Add-Type -AssemblyName System.Drawing
@@ -31,15 +31,15 @@ jobs:
           $path.AddArc(512 - $d, 512 - $d, $d, $d, 0, 90)
           $path.AddArc(0, 512 - $d, $d, $d, 90, 90)
           $path.CloseFigure()
-          $bg = New-Object System.Drawing.SolidBrush ([System.Drawing.Color]::FromArgb(245,197,24))
+          $bg = New-Object System.Drawing.SolidBrush ([System.Drawing.Color]::FromArgb(99,102,241))
           $g.FillPath($bg, $path)
           $font = New-Object System.Drawing.Font "Arial", 200, ([System.Drawing.FontStyle]::Bold)
-          $brush = New-Object System.Drawing.SolidBrush ([System.Drawing.Color]::FromArgb(20,22,26))
+          $brush = New-Object System.Drawing.SolidBrush ([System.Drawing.Color]::FromArgb(255,255,255))
           $sf = New-Object System.Drawing.StringFormat
           $sf.Alignment = [System.Drawing.StringAlignment]::Center
           $sf.LineAlignment = [System.Drawing.StringAlignment]::Center
           $rect = New-Object System.Drawing.RectangleF 0, 0, 512, 512
-          $g.DrawString("Na", $font, $brush, $rect, $sf)
+          $g.DrawString("Lu", $font, $brush, $rect, $sf)
           $bmp.Save("app-icon.png", [System.Drawing.Imaging.ImageFormat]::Png)
           $g.Dispose(); $bmp.Dispose()
           npx tauri icon app-icon.png
@@ -54,17 +54,17 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
           tagName: ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || '' }}
-          releaseName: ${{ startsWith(github.ref, 'refs/tags/v') && format('Sodium {0}', github.ref_name) || '' }}
-          releaseBody: 'Sodium for Windows - download the .exe (NSIS) or .msi installer below.'
+          releaseName: ${{ startsWith(github.ref, 'refs/tags/v') && format('Ludiem {0}', github.ref_name) || '' }}
+          releaseBody: 'Ludiem for Windows - download the .exe (NSIS) or .msi installer below.'
           releaseDraft: false
           prerelease: false
           args: '--bundles nsis,msi'
       - uses: actions/upload-artifact@v4
         with:
-          name: sodium-windows
+          name: ludiem-windows
           path: |
             src-tauri/target/release/bundle/**
-            src-tauri/target/release/sodium*
+            src-tauri/target/release/ludiem*
           if-no-files-found: ignore
   # Porting Fase 0 (Linux/Mac): build-only proof that Sodium
   # compiles and bundles off Windows. Runs on pull requests and
@@ -85,11 +85,11 @@ jobs:
           - os: ubuntu-22.04
             platform: linux
             bundles: 'appimage,deb'
-            artifact: sodium-linux-buildcheck
+            artifact: ludiem-linux-buildcheck
           - os: macos-latest
             platform: macos
             bundles: 'app,dmg'
-            artifact: sodium-macos-buildcheck
+            artifact: ludiem-macos-buildcheck
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
@@ -113,7 +113,7 @@ jobs:
           import os, sys
           img = Image.new("RGBA", (512, 512), (0, 0, 0, 0))
           d = ImageDraw.Draw(img)
-          d.rounded_rectangle([0, 0, 511, 511], radius=110, fill=(245, 197, 24, 255))
+          d.rounded_rectangle([0, 0, 511, 511], radius=110, fill=(99, 102, 241, 255))
           candidates = [
               "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
               "/System/Library/Fonts/Supplemental/Arial Bold.ttf",
@@ -130,7 +130,7 @@ jobs:
                       pass
           if font is None:
               sys.exit("no usable bold font found on runner")
-          d.text((256, 256), "Na", font=font, anchor="mm", fill=(20, 22, 26, 255))
+          d.text((256, 256), "Lu", font=font, anchor="mm", fill=(255, 255, 255, 255))
           img.save("app-icon.png")
           print("app-icon.png written")
           PYEOF
@@ -144,5 +144,5 @@ jobs:
           name: ${{ matrix.artifact }}
           path: |
             src-tauri/target/release/bundle/**
-            src-tauri/target/release/sodium*
+            src-tauri/target/release/ludiem*
           if-no-files-found: ignore

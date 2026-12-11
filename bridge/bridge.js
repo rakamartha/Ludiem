@@ -166,12 +166,21 @@
   // reach this listener; that gap is known and accepted.
   // ------------------------------------------------------------
   var lastPointerAt = 0;
+  var lastFocusAt = 0;
+  function reportFocus() {
+    var now = Date.now();
+    if (now - lastFocusAt < 120) return;
+    lastFocusAt = now;
+    post({ v: 1, t: "focus" });
+  }
   try {
     document.addEventListener("pointerdown", function () {
+      reportFocus();
       var now = Date.now();
       if (now - lastPointerAt < 500) return;
       lastPointerAt = now;
       post({ v: 1, t: "pagepointer" });
     }, true);
+    window.addEventListener("focus", reportFocus, true);
   } catch (e) { /* no signal: the drawer keeps its X / Esc */ }
 })();

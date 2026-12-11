@@ -16,10 +16,10 @@
   --border:#22242a; --border-strong:#2c2e36; --border-dash:#3a3d46;
   /* on-surface text: primary / secondary / muted / faint */
   --text:#f2f3f5; --text-2:#c9cdd4; --muted:#9ba1ab; --faint:#6e727c;
-  /* accent (Sodium yellow): rest / hover / press / dim wash /
+  /* accent (Ludiem indigo-violet): rest / hover / press / dim wash /
      text on accent */
-  --accent:#f5c518; --accent-hover:#ffd23d; --accent-press:#e0af14;
-  --accent-dim:rgba(245,197,24,.12); --on-accent:#14161a;
+  --accent:#6366f1; --accent-hover:#818cf8; --accent-press:#4f46e5;
+  --accent-dim:rgba(99,102,241,.16); --on-accent:#ffffff;
   /* danger: wash / wash hover / text; badge (unread, update dot) */
   --danger-bg:rgba(229,72,77,.14); --danger-bg-hover:rgba(229,72,77,.2);
   --danger-text:#f09399; --badge:#e5484d;
@@ -46,8 +46,9 @@
 :root[data-theme="glass"] #sidebar,
 :root[data-theme="glass"] #topbar,
 :root[data-theme="glass"] #linkBar,
-:root[data-theme="glass"] #companionBar,
-:root[data-theme="glass"] #splitPicker,
+:root[data-theme="glass"] .paneBar,
+:root[data-theme="glass"] .panePicker,
+:root[data-theme="glass"] #splitMenu,
 :root[data-theme="glass"] .picker,
 :root[data-theme="glass"] .drawer,
 :root[data-theme="glass"] .popMenu,
@@ -145,7 +146,7 @@ body.showNames .svcImg{width:var(--svc-sm);height:var(--svc-sm);border-radius:8p
 .linkBtns{display:flex;gap:6px}
 .linkBtns button{background:var(--raised);color:var(--text);border:1px solid var(--border-strong);border-radius:8px;padding:5px 10px;font-size:12px;font-weight:600;cursor:pointer}
 .linkBtns button:hover{background:var(--hover)}
-#toast{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) translateY(-4px);width:min(520px,42vw);background:var(--raised);border:1px solid var(--border-strong);border-radius:99px;padding:4px 14px;font-size:12px;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:center;opacity:0;transition:opacity .15s var(--ease-out),transform .15s var(--ease-out)}
+#toast{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) translateY(-4px);width:min(520px,46vw);background:var(--panel);border:1px solid var(--accent);border-radius:99px;padding:4px 14px;font-size:12px;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:center;opacity:0;z-index:60;pointer-events:none;box-shadow:0 6px 20px rgba(0,0,0,.35);transition:opacity .15s var(--ease-out),transform .15s var(--ease-out)}
 #toast[hidden]{display:none}
 #toast:not([hidden]):not(.closing){opacity:1;transform:translate(-50%,-50%) translateY(0)}
 .toolBtn{display:flex;align-items:center;justify-content:center;min-width:30px;height:30px;padding:0 6px;background:transparent;border:1px solid transparent;border-radius:8px;color:var(--muted);cursor:pointer}
@@ -473,48 +474,74 @@ body.showNames .svcImg{width:var(--svc-sm);height:var(--svc-sm);border-radius:8p
 .popItem:disabled{opacity:.45;cursor:default}
 .popItem:disabled:hover{background:transparent}
 
-/* Split view (v0.9.0): the top-bar toggle shows its on state
-   like the bell's modes; the divider strip is rendered by this
-   UI in the 6px gap the Rust layout leaves between the two
-   native panes — a 2px line that lights up on hover, focus and
-   during the Rust-polled drag; the companion picker fills the
-   empty right pane region (left edge set from JS to match the
-   layout's main-pane width). No bounds animation anywhere: the
-   panes are native webviews and move instantly. */
+/* Multi-pane split view (2, 3, and 4 panes + external Windows app dock) */
+#splitBtn{position:relative}
 #splitBtn.on{background:var(--accent-dim);color:var(--accent)}
 #splitBtn[hidden]{display:none}
-#splitDivider{position:fixed;top:44px;bottom:0;width:6px;cursor:ew-resize;z-index:8;touch-action:none}
-#splitDivider::after{content:"";position:absolute;left:2px;top:0;bottom:0;width:2px;border-radius:1px;background:var(--border-strong)}
-#splitDivider:hover::after,#splitDivider:focus-visible::after,#splitDivider.dragging::after{background:var(--accent)}
-#splitDivider[hidden]{display:none}
-#splitPicker{position:fixed;top:44px;right:0;bottom:0;background:var(--bg);z-index:7;padding:20px;display:flex;flex-direction:column}
-#splitPicker[hidden]{display:none}
-#splitPicker h2{margin:0 0 6px;font-size:18px;font-weight:600}
-/* Compact tiles (v0.9.1): same tile as the catalog picker, but
-   the grid rows must size to their content and pack at the
-   top — the shared .pickerGrid fills the pane's height, and
-   without align-content:start the rows stretch to fill it,
-   producing giant empty cards. Leftover space stays below
-   the tiles; the grid still scrolls internally when there
-   are more services than fit. */
-#splitPicker .pickerGrid{margin:12px 0 0;align-content:start}
-#splitPickerFoot{margin-top:12px}
-#splitPickerFoot[hidden]{display:none}
+.splitCountBadge{position:absolute;top:-3px;right:-4px;min-width:15px;height:15px;border-radius:8px;background:var(--accent);color:var(--on-accent);font-size:9px;font-weight:700;display:flex;align-items:center;justify-content:center;padding:0 3px;line-height:1;pointer-events:none}
+.splitCountBadge[hidden]{display:none}
+#splitMenu{min-width:230px}
+.splitMenuItem{display:flex;align-items:center;gap:10px}
+.splitMenuItem svg{flex:none;opacity:.85}
+.splitMenuItem.on{color:var(--accent);background:var(--accent-dim)}
+.splitDiv{position:fixed;z-index:8;touch-action:none}
+.splitDiv[hidden]{display:none}
+.splitDiv.vert{width:6px;cursor:ew-resize}
+.splitDiv.vert::after{content:"";position:absolute;left:2px;top:0;bottom:0;width:2px;border-radius:1px;background:var(--border-strong)}
+.splitDiv.horiz{height:6px;cursor:ns-resize}
+.splitDiv.horiz::after{content:"";position:absolute;top:2px;left:0;right:0;height:2px;border-radius:1px;background:var(--border-strong)}
+.splitDiv:hover::after,.splitDiv:focus-visible::after,.splitDiv.dragging::after{background:var(--accent)}
 
-/* Companion header strip (v0.9.1): a slim bar rendered by
-   this UI in the top 32px of the right pane (Rust shrinks
-   the companion webview by COMPANION_STRIP_H to make room).
-   Left edge is set from JS to match the layout's main-pane
-   width, exactly like the picker. It gives the companion a
-   visible identity and the two controls split view lacked:
-   Ganti (re-pick the companion) and Tutup (leave split). */
-#companionBar{position:fixed;top:44px;right:0;height:32px;background:var(--chrome);border-bottom:1px solid var(--border);display:flex;align-items:center;gap:8px;padding:0 8px 0 10px;z-index:7}
-#companionBar[hidden]{display:none}
-#companionIcon{width:20px;height:20px;border-radius:6px;display:flex;align-items:center;justify-content:center;overflow:hidden;flex:none;font-size:11px;font-weight:700}
-#companionName{flex:1;min-width:0;font-size:12px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.compBtns{display:flex;gap:4px;flex:none}
-.compBtn{background:transparent;border:1px solid transparent;border-radius:7px;color:var(--muted);font:inherit;font-size:12px;font-weight:600;padding:4px 9px;cursor:pointer}
+/* Per-pane header strip for companion slots 1..3 */
+.paneBar{position:fixed;height:32px;background:var(--chrome);border-bottom:1px solid var(--border);display:flex;align-items:center;gap:6px;padding:0 6px 0 10px;z-index:7}
+.paneBar.focused{border-bottom-color:var(--accent);box-shadow:inset 0 2px 0 var(--accent)}
+.paneBar[hidden]{display:none}
+.paneIcon{width:20px;height:20px;border-radius:6px;display:flex;align-items:center;justify-content:center;overflow:hidden;flex:none;font-size:11px;font-weight:700;background:var(--raised);color:var(--text)}
+.paneIcon.ext{background:var(--accent-dim);color:var(--accent)}
+.paneName{flex:1;min-width:0;font-size:12px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.paneTag{font-size:10px;font-weight:600;padding:1px 6px;border-radius:99px;background:var(--accent-dim);color:var(--accent);flex:none}
+.paneZoom{display:flex;align-items:center;background:var(--raised);border:1px solid var(--border-strong);border-radius:7px;overflow:hidden;flex:none}
+.paneZoom[hidden]{display:none}
+.paneZoom button{background:transparent;border:none;color:var(--muted);font:inherit;font-size:11px;font-weight:600;padding:2px 5px;cursor:pointer;line-height:1.2;min-width:20px}
+.paneZoom button:hover{background:var(--hover);color:var(--text)}
+.paneZoom .paneZoomLbl{min-width:34px;font-variant-numeric:tabular-nums;color:var(--text)}
+.compBtns{display:flex;gap:3px;flex:none}
+.compBtn{background:transparent;border:1px solid transparent;border-radius:7px;color:var(--muted);font:inherit;font-size:11px;font-weight:600;padding:3px 7px;cursor:pointer;white-space:nowrap}
 .compBtn:hover{background:var(--raised);color:var(--text)}
+.compBtn.danger:hover{background:var(--danger-bg);color:var(--danger-text)}
+
+/* Per-pane inline picker (services + open external Windows apps) */
+.panePicker{position:fixed;background:var(--bg);z-index:7;padding:14px 16px;display:flex;flex-direction:column;overflow:hidden}
+.panePicker[hidden]{display:none}
+.panePickerHead{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;flex:none}
+.panePickerHead h3{margin:0;font-size:14px;font-weight:600}
+.paneTabs{display:flex;gap:6px;margin-bottom:10px;flex:none}
+.paneTab{background:var(--raised);border:1px solid var(--border-strong);color:var(--muted);border-radius:8px;padding:5px 10px;font:inherit;font-size:12px;font-weight:600;cursor:pointer;display:flex;align-items:center;gap:6px}
+.paneTab:hover{background:var(--hover);color:var(--text)}
+.paneTab.on{background:var(--accent-dim);border-color:var(--accent);color:var(--accent)}
+.panePickerBody{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain}
+.panePicker .pickerGrid{margin:0;align-content:start;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:8px}
+.panePicker .tile{padding:10px 6px}
+.panePicker .tileIcon{width:38px;height:38px;font-size:18px}
+.panePicker .tileName{font-size:11px}
+.panePickerFoot{display:flex;justify-content:flex-end;gap:8px;margin-top:10px;flex:none}
+.extToolbar{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
+.extNote{font-size:11px;color:var(--muted);margin:0;line-height:1.4}
+.extAppList{display:flex;flex-direction:column;gap:6px}
+.extAppRow{display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:9px 11px;border-radius:10px;border:1px solid var(--border-strong);background:var(--raised);color:var(--text);cursor:pointer;font:inherit}
+.extAppRow:hover{background:var(--hover);border-color:var(--accent)}
+.extAppBadge{width:30px;height:30px;border-radius:8px;background:var(--accent-dim);color:var(--accent);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:12px;flex:none}
+.extAppInfo{flex:1;min-width:0}
+.extAppTitle{font-size:12px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.extAppProc{font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:flex;align-items:center;gap:6px}
+.extAdminTag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:99px;background:rgba(245,158,11,.18);color:#f59e0b;border:1px solid rgba(245,158,11,.35);flex:none}
+.extAdminBanner{margin-top:10px;padding:10px 12px;border-radius:10px;border:1px solid rgba(245,158,11,.35);background:rgba(245,158,11,.10);display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px}
+.extAdminBanner p{margin:0;font-size:11px;line-height:1.4;color:var(--text);flex:1;min-width:160px}
+.extAdminBanner.ok{border-color:var(--border-strong);background:var(--raised)}
+.extAdminBanner.ok p{color:var(--muted)}
+/* Dock frame placeholder shown beneath a docked external app */
+.paneDockHost{position:fixed;background:var(--chrome);border:1px dashed var(--border-dash);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:16px;text-align:center;color:var(--muted);font-size:12px;z-index:6}
+.paneDockHost[hidden]{display:none}
 
 /* Settings panel (v0.12.0): one two-column panel that absorbed
    the Kelola panel, the YouTube adblock panel, the top-bar

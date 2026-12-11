@@ -1,3 +1,5 @@
+mod win_dock;
+
 use std::collections::{HashMap, HashSet};
 use std::sync::Mutex;
 use tauri::webview::{
@@ -5,11 +7,10 @@ use tauri::webview::{
 };
 use tauri::{Emitter, LogicalPosition, LogicalSize, Manager, State, WebviewUrl, WindowEvent};
 
-/// Width of the sidebar rendered by Sodium's own UI (ui/index.html).
+/// Width of the sidebar rendered by Ludiem's own UI (ui/index.html).
 const SIDEBAR_W: f64 = 76.0;
 
-/// Height of the top bar rendered by Sodium's own UI (ui/index.html):
-/// active service name, zoom controls and the "Hidup bareng" setting.
+/// Height of the top bar rendered by Ludiem's own UI (ui/index.html).
 const TOPBAR_H: f64 = 44.0;
 
 /// Height of the link bar the UI shows above the link popup.
@@ -19,25 +20,48 @@ const LINKBAR_H: f64 = 40.0;
 /// it is not a service (no eviction, no profile-per-service rules).
 const POPUP_LABEL: &str = "link-popup";
 
-/// Label of the webview that renders Sodium's own UI inside the main window.
+/// Label of the webview that renders Ludiem's own UI inside the main window.
 const UI_LABEL: &str = "ui";
 
-/// Width of the divider strip between the two panes in split
-/// view (v0.9.0). The strip is rendered by Sodium's own UI in the
-/// gap the layout leaves between the main and companion webviews.
+/// Width/height of the divider strip between panes in split view.
 const DIVIDER_W: f64 = 6.0;
 
-/// Minimum logical width of either pane in split view. The split
-/// ratio is clamped against the current content width so neither
-/// pane can be dragged (or restored) below this.
-const MIN_PANE_W: f64 = 400.0;
+/// Minimum logical pane sizes in multi-pane split view.
+const MIN_PANE_W: f64 = 220.0;
+const MIN_PANE_W3: f64 = 180.0;
+const MIN_PANE_H: f64 = 140.0;
 
-/// Height of the companion header strip the UI renders at the
-/// top of the right pane in split view (v0.9.1): the companion
-/// webview starts this far below the pane top and is shorter
-/// by the same amount, so the strip (companion name + Ganti /
-/// Tutup buttons) is never covered by the native webview.
+/// Height of each companion pane's header strip at the top of slots 1..=3.
 const COMPANION_STRIP_H: f64 = 32.0;
+
+#[derive(Clone, Debug, Default, PartialEq)]
+enum SplitSlot {
+    #[default]
+    Empty,
+    Service {
+        label: String,
+    },
+    External {
+        hwnd: isize,
+        title: String,
+        process: String,
+    },
+}
+
+#[derive(Clone, Copy, Debug)]
+struct PaneRect {
+    x: f64,
+    y: f64,
+    w: f64,
+    h: f64,
+}
+
+#[derive(Clone, Copy, Debug, serde::Serialize)]
+struct SplitRatiosPayload {
+    ratio: f64,
+    ratio2: f64,
+    vratio: f64,
+}
 
 #[derive(Default)]
 struct AppState {
@@ -99,6 +123,11 @@ struct AppState {
     /// idle watcher does not re-fire the lock event at a UI
     /// that is already showing the lock screen.
     app_locked: Mutex<bool>,
+    /// Active UI language ("id" or "en"), seeded from config.json at
+    /// startup and updated via set_lang so the system tray menu,
+    /// Windows Hello prompt, download interruption reasons, and
+    /// backend error messages follow the UI language.
+    lang: Mutex<String>,
     /// Page notifications recorded by the bridge script
     /// (v0.10.0), surfaced by the v0.11.0 notification panel.
     /// Mirrored to notifications.json in the app data dir
@@ -151,31 +180,24 @@ struct AppState {
     active: Mutex<Option<String>>,
     /// Whether the link popup is currently open over the active service.
     link_open: Mutex<bool>,
-    /// Split view (v0.9.0): whether split mode is on. The layout
-    /// shows the two panes only while this is on AND the double
-    /// gate passes (see gate_ok).
+    /// Multi-pane split view: whether split mode is on.
     split_mode: Mutex<bool>,
-    /// Label of the companion (right-pane) service webview, if one
-    /// is chosen. Kept across split exit/re-enter and gate
-    /// collapses — leaving split parks the companion, it never
-    /// closes it — and cleared only when the UI picks another
-    /// companion (or none) or the webview is destroyed.
-    companion: Mutex<Option<String>>,
-    /// True while the UI's companion picker is open in "replace"
-    /// mode over an existing companion (v0.9.1): the layout parks
-    /// the companion webview (parking, not hiding, so its page
-    /// keeps running) while the user picks another service for
-    /// the right pane. Reset by every command that ends the
-    /// pick — choosing or clearing the companion, swapping the
-    /// panes, entering or leaving split — and by a gate
-    /// collapse, so the flag can never strand the companion
-    /// off-screen.
-    companion_picking: Mutex<bool>,
-    /// Split ratio: the main pane's share of the width available
-    /// to the two panes (0.5 = even). Pushed by the UI (which
-    /// persists it) and by the divider drag session; the layout
-    /// clamps it against the current content width.
+    /// Active split layout: "2-col", "3-col", "3-grid", or "4-grid".
+    split_layout: Mutex<String>,
+    /// Companion slots 1..=3 (index 0 => pane 1, 1 => pane 2, 2 => pane 3).
+    /// Pane 0 is always the main active service webview.
+    split_slots: Mutex<[SplitSlot; 3]>,
+    /// Per-slot replace-picking flags for companion slots 1..=3.
+    split_picking: Mutex<[bool; 3]>,
+    /// Primary vertical split ratio (left col vs right side).
     split_ratio: Mutex<f64>,
+    /// Secondary vertical split ratio for "3-col" (col 1 within remaining right width).
+    split_ratio2: Mutex<f64>,
+    /// Horizontal split ratio for "3-grid" & "4-grid" (top row vs bottom row).
+    split_vratio: Mutex<f64>,
+    /// Saved original screen rects (x, y, w, h) for docked external Windows apps
+    /// so detaching or closing Ludiem restores them cleanly.
+    docked_origins: Mutex<HashMap<isize, (i32, i32, i32, i32)>>,
     /// Whether the split double gate currently passes: the
     /// monitor the window sits on offers >= 1920 logical px of
     /// width AND the window's inner width is >= 1600 logical px.
@@ -478,11 +500,23 @@ fn park_webview(wv: &tauri::Webview) {
     let _ = wv.show();
 }
 
-/// Clamp a split ratio so both panes keep at least MIN_PANE_W of
-/// the available width (or halve the space when there is not
-/// room for two minimum panes — impossible while the gate
-/// passes, but the clamp stays total). Returns the effective
-/// ratio: the main pane's share of `content_w - DIVIDER_W`.
+fn normalize_split_layout(layout: &str) -> &'static str {
+    match layout {
+        "3-col" => "3-col",
+        "3-grid" => "3-grid",
+        "4-grid" => "4-grid",
+        _ => "2-col",
+    }
+}
+
+fn split_pane_count(layout: &str) -> usize {
+    match layout {
+        "3-col" | "3-grid" => 3,
+        "4-grid" => 4,
+        _ => 2,
+    }
+}
+
 fn clamp_split_ratio(ratio: f64, content_w: f64) -> f64 {
     let avail = (content_w - DIVIDER_W).max(0.0);
     if avail <= 0.0 {
@@ -491,6 +525,295 @@ fn clamp_split_ratio(ratio: f64, content_w: f64) -> f64 {
     let min_main = MIN_PANE_W.min(avail / 2.0);
     let main = (avail * ratio).clamp(min_main, avail - min_main);
     main / avail
+}
+
+fn clamp_split_vratio(vratio: f64, content_h: f64) -> f64 {
+    let avail = (content_h - DIVIDER_W).max(0.0);
+    if avail <= 0.0 {
+        return 0.5;
+    }
+    let min_h = MIN_PANE_H.min(avail / 2.0);
+    let top = (avail * vratio).clamp(min_h, avail - min_h);
+    top / avail
+}
+
+fn compute_pane_rects(
+    layout: &str,
+    cpos: LogicalPosition<f64>,
+    csize: LogicalSize<f64>,
+    ratio: f64,
+    ratio2: f64,
+    vratio: f64,
+) -> Vec<PaneRect> {
+    let cx = cpos.x;
+    let cy = cpos.y;
+    let cw = csize.width.max(0.0);
+    let ch = csize.height.max(0.0);
+    match layout {
+        "3-col" => {
+            let avail = (cw - 2.0 * DIVIDER_W).max(0.0);
+            let min3 = MIN_PANE_W3.min(avail / 3.0);
+            let w0 = (avail * ratio).clamp(min3, (avail - 2.0 * min3).max(min3));
+            let rem = (avail - w0).max(0.0);
+            let min2 = MIN_PANE_W3.min(rem / 2.0);
+            let w1 = (rem * ratio2).clamp(min2, (rem - min2).max(min2));
+            let w2 = (rem - w1).max(0.0);
+            vec![
+                PaneRect { x: cx, y: cy, w: w0, h: ch },
+                PaneRect { x: cx + w0 + DIVIDER_W, y: cy, w: w1, h: ch },
+                PaneRect { x: cx + w0 + DIVIDER_W + w1 + DIVIDER_W, y: cy, w: w2, h: ch },
+            ]
+        }
+        "3-grid" => {
+            let avail_w = (cw - DIVIDER_W).max(0.0);
+            let r1 = clamp_split_ratio(ratio, cw);
+            let w0 = avail_w * r1;
+            let wr = (avail_w - w0).max(0.0);
+            let avail_h = (ch - DIVIDER_W).max(0.0);
+            let rv = clamp_split_vratio(vratio, ch);
+            let ht = avail_h * rv;
+            let hb = (avail_h - ht).max(0.0);
+            vec![
+                PaneRect { x: cx, y: cy, w: w0, h: ch },
+                PaneRect { x: cx + w0 + DIVIDER_W, y: cy, w: wr, h: ht },
+                PaneRect { x: cx + w0 + DIVIDER_W, y: cy + ht + DIVIDER_W, w: wr, h: hb },
+            ]
+        }
+        "4-grid" => {
+            let avail_w = (cw - DIVIDER_W).max(0.0);
+            let r1 = clamp_split_ratio(ratio, cw);
+            let wl = avail_w * r1;
+            let wr = (avail_w - wl).max(0.0);
+            let avail_h = (ch - DIVIDER_W).max(0.0);
+            let rv = clamp_split_vratio(vratio, ch);
+            let ht = avail_h * rv;
+            let hb = (avail_h - ht).max(0.0);
+            vec![
+                PaneRect { x: cx, y: cy, w: wl, h: ht },
+                PaneRect { x: cx + wl + DIVIDER_W, y: cy, w: wr, h: ht },
+                PaneRect { x: cx, y: cy + ht + DIVIDER_W, w: wl, h: hb },
+                PaneRect { x: cx + wl + DIVIDER_W, y: cy + ht + DIVIDER_W, w: wr, h: hb },
+            ]
+        }
+        _ => {
+            let avail_w = (cw - DIVIDER_W).max(0.0);
+            let r1 = clamp_split_ratio(ratio, cw);
+            let w0 = avail_w * r1;
+            let w1 = (avail_w - w0).max(0.0);
+            vec![
+                PaneRect { x: cx, y: cy, w: w0, h: ch },
+                PaneRect { x: cx + w0 + DIVIDER_W, y: cy, w: w1, h: ch },
+            ]
+        }
+    }
+}
+
+fn main_hwnd_raw(window: &tauri::Window) -> Option<isize> {
+    #[cfg(target_os = "windows")]
+    {
+        window.hwnd().ok().map(|h| h.0 as isize)
+    }
+    #[cfg(not(target_os = "windows"))]
+    {
+        let _ = window;
+        None
+    }
+}
+
+fn restore_docked_hwnd(state: &AppState, hwnd: isize) {
+    if let Some(orig) = state.docked_origins.lock().unwrap().remove(&hwnd) {
+        win_dock::restore_rect(hwnd, orig);
+    }
+}
+
+fn restore_all_docked(state: &AppState) {
+    let hwnds: Vec<isize> = {
+        let mut slots = state.split_slots.lock().unwrap();
+        let mut out = Vec::new();
+        for slot in slots.iter_mut() {
+            if let SplitSlot::External { hwnd, .. } = slot {
+                out.push(*hwnd);
+                *slot = SplitSlot::Empty;
+            }
+        }
+        out
+    };
+    for h in hwnds {
+        restore_docked_hwnd(state, h);
+    }
+}
+
+/// Synchronize all docked external Windows apps with Ludiem's split panes.
+fn sync_docked_windows(
+    app: &tauri::AppHandle,
+    state: &AppState,
+    window: &tauri::Window,
+    raise_visible: bool,
+) {
+    let Some(host_hwnd) = main_hwnd_raw(window) else {
+        return;
+    };
+    let slots = state.split_slots.lock().unwrap().clone();
+    let has_external = slots
+        .iter()
+        .any(|s| matches!(s, SplitSlot::External { .. }));
+    if !has_external {
+        return;
+    }
+    let scale = window.scale_factor().unwrap_or(1.0);
+    if scale <= 0.0 {
+        return;
+    }
+    let (cpos, csize) = service_bounds(window);
+    let split = *state.split_mode.lock().unwrap() && *state.gate_ok.lock().unwrap();
+    let layout = state.split_layout.lock().unwrap().clone();
+    let picking = *state.split_picking.lock().unwrap();
+    let drawer = *state.drawer_open.lock().unwrap();
+    let blocked = *state.services_hidden.lock().unwrap() || *state.link_open.lock().unwrap();
+    let hidden_win =
+        win_dock::is_minimized(host_hwnd) || !window.is_visible().unwrap_or(true);
+    let r1 = *state.split_ratio.lock().unwrap();
+    let r2 = *state.split_ratio2.lock().unwrap();
+    let rv = *state.split_vratio.lock().unwrap();
+    let rects = compute_pane_rects(&layout, cpos, csize, r1, r2, rv);
+    let count = rects.len();
+
+    let docked_hwnds: Vec<isize> = slots
+        .iter()
+        .filter_map(|s| match s {
+            SplitSlot::External { hwnd, .. } => Some(*hwnd),
+            _ => None,
+        })
+        .collect();
+    let docked_pids: Vec<u32> = docked_hwnds
+        .iter()
+        .map(|h| win_dock::pid_of_hwnd(*h))
+        .filter(|p| *p != 0)
+        .collect();
+    let fg = win_dock::foreground_hwnd();
+    let fg_pid = win_dock::pid_of_hwnd(fg);
+    let app_focused =
+        fg == host_hwnd || docked_hwnds.contains(&fg) || (fg_pid != 0 && docked_pids.contains(&fg_pid));
+
+    let mut closed_panes: Vec<(usize, isize)> = Vec::new();
+    for (idx, slot) in slots.iter().enumerate() {
+        let SplitSlot::External { hwnd, .. } = *slot else {
+            continue;
+        };
+        let pane_idx = idx + 1;
+        if !win_dock::is_valid(hwnd) {
+            closed_panes.push((pane_idx, hwnd));
+            continue;
+        }
+        let visible_slot = split
+            && pane_idx < count
+            && !blocked
+            && !drawer
+            && !hidden_win
+            && !picking[idx];
+        if !visible_slot {
+            win_dock::tuck_behind(hwnd, host_hwnd);
+            continue;
+        }
+        let rect = rects[pane_idx];
+        let body_y = rect.y + COMPANION_STRIP_H;
+        let body_h = (rect.h - COMPANION_STRIP_H).max(80.0);
+        if let Some(srect) = win_dock::client_rect_to_screen(
+            host_hwnd,
+            (rect.x * scale).round() as i32,
+            (body_y * scale).round() as i32,
+            (rect.w * scale).round() as i32,
+            (body_h * scale).round() as i32,
+        ) {
+            let _ = win_dock::position_docked(hwnd, srect, raise_visible && app_focused);
+        }
+    }
+
+    if !closed_panes.is_empty() {
+        let mut s_guard = state.split_slots.lock().unwrap();
+        let mut origins = state.docked_origins.lock().unwrap();
+        for (pane_idx, hwnd) in closed_panes {
+            let idx = pane_idx - 1;
+            if matches!(s_guard[idx], SplitSlot::External { hwnd: h, .. } if h == hwnd) {
+                s_guard[idx] = SplitSlot::Empty;
+            }
+            origins.remove(&hwnd);
+            let _ = app.emit_to(UI_LABEL, "split-external-closed", pane_idx);
+        }
+    }
+}
+
+/// Lightweight watcher that detects when a docked external app is closed by
+/// the user or when Ludiem's window moves across the desktop.
+fn spawn_dock_watcher(app: tauri::AppHandle) {
+    std::thread::spawn(move || {
+        let mut last_pos: Option<(i32, i32)> = None;
+        loop {
+            std::thread::sleep(std::time::Duration::from_millis(140));
+            let state = app.state::<AppState>();
+            if state
+                .shutting_down
+                .load(std::sync::atomic::Ordering::Relaxed)
+            {
+                return;
+            }
+            let has_ext = state
+                .split_slots
+                .lock()
+                .unwrap()
+                .iter()
+                .any(|s| matches!(s, SplitSlot::External { .. }));
+            if !has_ext {
+                last_pos = None;
+                continue;
+            }
+            let Some(window) = state.main_window.lock().unwrap().clone() else {
+                continue;
+            };
+            let pos_now = window.outer_position().ok().map(|p| (p.x, p.y));
+            let moved = pos_now.is_some() && pos_now != last_pos;
+            if moved {
+                last_pos = pos_now;
+            }
+            let slots_snap = state.split_slots.lock().unwrap().clone();
+            let any_dead = slots_snap.iter().any(|s| {
+                matches!(s, SplitSlot::External { hwnd, .. } if !win_dock::is_valid(*hwnd))
+            });
+            let mut needs_raise = false;
+            if let Some(host_hwnd) = main_hwnd_raw(&window) {
+                let fg = win_dock::foreground_hwnd();
+                let split = *state.split_mode.lock().unwrap() && *state.gate_ok.lock().unwrap();
+                let blocked = *state.services_hidden.lock().unwrap()
+                    || *state.link_open.lock().unwrap()
+                    || *state.drawer_open.lock().unwrap();
+                let picking = *state.split_picking.lock().unwrap();
+                let layout = state.split_layout.lock().unwrap().clone();
+                let count = match layout.as_str() {
+                    "3-col" | "3-grid" => 3usize,
+                    "4-grid" => 4usize,
+                    _ => 2usize,
+                };
+                if fg == host_hwnd && split && !blocked && !win_dock::is_minimized(host_hwnd) {
+                    for (idx, s) in slots_snap.iter().enumerate() {
+                        if let SplitSlot::External { hwnd, .. } = *s {
+                            if idx + 1 < count
+                                && !picking[idx]
+                                && win_dock::is_valid(hwnd)
+                                && !win_dock::is_minimized(hwnd)
+                                && win_dock::is_above(host_hwnd, hwnd)
+                            {
+                                needs_raise = true;
+                                break;
+                            }
+                        }
+                    }
+                }
+            }
+            if moved || any_dead || needs_raise {
+                sync_docked_windows(&app, &state, &window, needs_raise);
+            }
+        }
+    });
 }
 
 /// Width of a right-side drawer (v0.11.1 for the
@@ -582,24 +905,36 @@ fn apply_window_layout(app: &tauri::AppHandle, window: &tauri::Window) {
 /// is shown, but positions are still updated so the restore is
 /// exact.
 fn layout_services(app: &tauri::AppHandle, state: &AppState, window: &tauri::Window) {
-    // v0.18.0: never lay out at a degenerate size — this
-    // function is also reached from refresh_split_gate (the
-    // gate flips when a window shrinks) and from switches,
-    // so the guard lives here as well as in
-    // apply_window_layout. A skipped pass keeps the last
-    // good bounds until a healthy size arrives.
     if layout_is_degenerate(window) {
         return;
     }
     let (cpos, csize) = service_bounds(window);
     let active = state.active.lock().unwrap().clone();
-    let companion = state.companion.lock().unwrap().clone();
+    let slots = state.split_slots.lock().unwrap().clone();
+    let layout = state.split_layout.lock().unwrap().clone();
     let split = *state.split_mode.lock().unwrap() && *state.gate_ok.lock().unwrap();
-    let picking = *state.companion_picking.lock().unwrap();
+    let picking = *state.split_picking.lock().unwrap();
     let drawer = *state.drawer_open.lock().unwrap();
     let blocked = *state.services_hidden.lock().unwrap() || *state.link_open.lock().unwrap();
-    let avail = csize.width - DIVIDER_W;
-    let main_w = avail * clamp_split_ratio(*state.split_ratio.lock().unwrap(), csize.width);
+    let r1 = *state.split_ratio.lock().unwrap();
+    let r2 = *state.split_ratio2.lock().unwrap();
+    let rv = *state.split_vratio.lock().unwrap();
+    let rects = compute_pane_rects(&layout, cpos, csize, r1, r2, rv);
+    let pane_count = rects.len();
+
+    let mut visible_companions: HashMap<String, PaneRect> = HashMap::new();
+    if split && !drawer {
+        for (idx, slot) in slots.iter().enumerate() {
+            let pane_idx = idx + 1;
+            if pane_idx >= pane_count || picking[idx] {
+                continue;
+            }
+            if let SplitSlot::Service { label } = slot {
+                visible_companions.insert(label.clone(), rects[pane_idx]);
+            }
+        }
+    }
+
     for wv in app.webviews().values() {
         let label = wv.label();
         if !label.starts_with("service-") {
@@ -607,12 +942,10 @@ fn layout_services(app: &tauri::AppHandle, state: &AppState, window: &tauri::Win
         }
         if Some(label) == active.as_deref() {
             if split {
-                let _ = wv.set_position(cpos);
-                let _ = wv.set_size(LogicalSize::new(main_w, csize.height));
+                let r0 = rects[0];
+                let _ = wv.set_position(LogicalPosition::new(r0.x, r0.y));
+                let _ = wv.set_size(LogicalSize::new(r0.w, r0.h));
             } else if drawer {
-                // A right-side drawer pushes the service
-                // (v0.11.1): the freed strip on the right is
-                // exactly the drawer's CSS width.
                 let _ = wv.set_position(cpos);
                 let _ = wv.set_size(LogicalSize::new(
                     (csize.width - drawer_width(window)).max(0.0),
@@ -627,19 +960,11 @@ fn layout_services(app: &tauri::AppHandle, state: &AppState, window: &tauri::Win
             } else {
                 let _ = wv.show();
             }
-        } else if split && !picking && !drawer && Some(label) == companion.as_deref() {
-            // Below the UI's companion header strip (v0.9.1):
-            // the strip owns the top COMPANION_STRIP_H px of
-            // the right pane, so the webview starts lower and
-            // is shorter; its height keeps the same 100px
-            // floor service_bounds gives the content area.
-            let _ = wv.set_position(LogicalPosition::new(
-                cpos.x + main_w + DIVIDER_W,
-                cpos.y + COMPANION_STRIP_H,
-            ));
+        } else if let Some(rect) = visible_companions.get(label) {
+            let _ = wv.set_position(LogicalPosition::new(rect.x, rect.y + COMPANION_STRIP_H));
             let _ = wv.set_size(LogicalSize::new(
-                avail - main_w,
-                (csize.height - COMPANION_STRIP_H).max(100.0),
+                rect.w,
+                (rect.h - COMPANION_STRIP_H).max(80.0),
             ));
             if blocked {
                 let _ = wv.hide();
@@ -647,10 +972,6 @@ fn layout_services(app: &tauri::AppHandle, state: &AppState, window: &tauri::Win
                 let _ = wv.show();
             }
         } else {
-            // Parked: off-screen at full content size (already
-            // correct when activated), still shown so the page
-            // keeps running unthrottled — unless the UI owns the
-            // screen, in which case it hides like everything else.
             let _ = wv.set_size(csize);
             if blocked {
                 let _ = wv.set_position(LogicalPosition::new(PARK_POS, PARK_POS));
@@ -660,32 +981,16 @@ fn layout_services(app: &tauri::AppHandle, state: &AppState, window: &tauri::Win
             }
         }
     }
+    sync_docked_windows(app, state, window, false);
 }
 
-/// The split view double gate: the monitor the window sits on
-/// must offer at least 1920 logical px of width (physical size /
-/// scale factor), and the window's inner width must be at least
-/// 1600 logical px. Below either, two panes side by side get too
-/// cramped to be useful, so the feature hides entirely.
+/// Split view gate (Ludiem): relaxed to 820 logical px window width so
+/// 2, 3, and 4-pane split layouts work smoothly on laptops as well as
+/// wide monitors.
 fn compute_split_gate(window: &tauri::Window) -> bool {
-    if logical_inner_size(window).width < 1600.0 {
-        return false;
-    }
-    match window.current_monitor() {
-        Ok(Some(m)) => {
-            let scale = m.scale_factor();
-            scale > 0.0 && (m.size().width as f64 / scale) >= 1920.0
-        }
-        _ => false,
-    }
+    logical_inner_size(window).width >= 820.0
 }
 
-/// Recompute the gate (called debounced after resize / move /
-/// scale changes). On a pass-to-fail transition while split is
-/// on, split collapses safely: split mode turns off and the
-/// layout pass parks the companion — the choice itself is kept,
-/// in Rust's companion slot and in the UI's stored preference,
-/// for the next entry. The UI is told through "split-gate".
 fn refresh_split_gate(app: &tauri::AppHandle) {
     let state = app.state::<AppState>();
     let window = match state.main_window.lock().unwrap().clone() {
@@ -704,7 +1009,7 @@ fn refresh_split_gate(app: &tauri::AppHandle) {
     }
     if !ok && *state.split_mode.lock().unwrap() {
         *state.split_mode.lock().unwrap() = false;
-        *state.companion_picking.lock().unwrap() = false;
+        *state.split_picking.lock().unwrap() = [false; 3];
         layout_services(app, &state, &window);
     }
     let _ = app.emit_to(UI_LABEL, "split-gate", ok);
@@ -761,8 +1066,14 @@ fn split_protected_labels(state: &AppState) -> HashSet<String> {
         if let Some(a) = state.active.lock().unwrap().clone() {
             set.insert(a);
         }
-        if let Some(c) = state.companion.lock().unwrap().clone() {
-            set.insert(c);
+        let count = split_pane_count(&state.split_layout.lock().unwrap());
+        let slots = state.split_slots.lock().unwrap();
+        for (idx, slot) in slots.iter().enumerate() {
+            if idx + 1 < count {
+                if let SplitSlot::Service { label } = slot {
+                    set.insert(label.clone());
+                }
+            }
         }
     }
     set
@@ -1071,16 +1382,13 @@ fn create_service_webview(
     // statement. Webviews that are already alive are not
     // touched — the scripts apply from the next time the
     // service is created.
+    let is_yt = parsed.host_str().map(is_youtube_host).unwrap_or(false);
     let mut init_script = String::from(BRIDGE_SCRIPT);
-    if *state.adblock_enabled.lock().unwrap() {
-        if let Some(host) = parsed.host_str() {
-            if is_youtube_host(host) {
-                let script = state.adblock_script.lock().unwrap().clone();
-                if !script.is_empty() {
-                    init_script.push_str("\n;\n");
-                    init_script.push_str(&script);
-                }
-            }
+    if *state.adblock_enabled.lock().unwrap() && is_yt {
+        let script = state.adblock_script.lock().unwrap().clone();
+        if !script.is_empty() {
+            init_script.push_str("\n;\n");
+            init_script.push_str(&script);
         }
     }
     builder = builder.initialization_script(init_script);
@@ -1094,8 +1402,132 @@ fn create_service_webview(
     // channel as the bridge — see attach_download_observer
     // for the observe-only discipline.
     attach_download_observer(app, &wv, id);
+    if is_yt {
+        attach_yt_adblock_filter(app, &wv);
+    }
     Ok(())
 }
+
+/// Pure URL predicate for Layer 1 YouTube network ad blocking.
+/// Always verified inside WebResourceRequested so even if another
+/// WebView2 subscriber registers a wider filter (such as "*"), we
+/// NEVER block normal YouTube pages, API calls, or video chunks.
+fn is_yt_ad_url(uri: &str) -> bool {
+    let Ok(parsed) = tauri::Url::parse(uri) else {
+        return false;
+    };
+    let Some(host) = parsed.host_str() else {
+        return false;
+    };
+    const AD_HOSTS: &[&str] = &[
+        "doubleclick.net",
+        "googlesyndication.com",
+        "googleadservices.com",
+        "adservice.google.com",
+        "google-analytics.com",
+    ];
+    if AD_HOSTS
+        .iter()
+        .any(|d| host == *d || host.ends_with(&format!(".{d}")))
+    {
+        return true;
+    }
+    if is_youtube_host(host) {
+        let path = parsed.path();
+        return path.starts_with("/pagead/")
+            || path.starts_with("/api/stats/ads")
+            || path.starts_with("/ptracking")
+            || path.starts_with("/get_midroll_info")
+            || path.starts_with("/pcs/activeview");
+    }
+    false
+}
+
+/// Network-level YouTube ad blocker on WebView2 (Ludiem): registers targeted
+/// wildcard filters so only known ad/tracker URLs trigger our callback (zero
+/// overhead on video chunks or normal YouTube traffic), re-verifies each URI
+/// with `is_yt_ad_url`, and responds with a synthetic 204 No Content when
+/// `adblock_enabled` is true.
+#[cfg(target_os = "windows")]
+fn attach_yt_adblock_filter(app: &tauri::AppHandle, wv: &tauri::Webview) {
+    use webview2_com::Microsoft::Web::WebView2::Win32::{
+        ICoreWebView2, ICoreWebView2_2, COREWEBVIEW2_WEB_RESOURCE_CONTEXT_ALL,
+    };
+    use webview2_com::{take_pwstr, WebResourceRequestedEventHandler};
+    use windows::core::{Interface, HSTRING, PWSTR};
+
+    const AD_URL_FILTERS: &[&str] = &[
+        "*://*.doubleclick.net/*",
+        "*://doubleclick.net/*",
+        "*://*.googlesyndication.com/*",
+        "*://googlesyndication.com/*",
+        "*://*.googleadservices.com/*",
+        "*://googleadservices.com/*",
+        "*://adservice.google.com/*",
+        "*://*.google-analytics.com/*",
+        "*://*.youtube.com/pagead/*",
+        "*://youtube.com/pagead/*",
+        "*://*.youtube.com/api/stats/ads*",
+        "*://youtube.com/api/stats/ads*",
+        "*://*.youtube.com/ptracking*",
+        "*://youtube.com/ptracking*",
+        "*://*.youtube.com/get_midroll_info*",
+        "*://youtube.com/get_midroll_info*",
+        "*://*.youtube.com/pcs/activeview*",
+        "*://youtube.com/pcs/activeview*",
+    ];
+
+    let app = app.clone();
+    let _ = wv.with_webview(move |platform| unsafe {
+        let Ok(core_wv): Result<ICoreWebView2, _> = platform.controller().CoreWebView2() else {
+            return;
+        };
+        for pat in AD_URL_FILTERS {
+            let h = HSTRING::from(*pat);
+            let _ = core_wv.AddWebResourceRequestedFilter(&h, COREWEBVIEW2_WEB_RESOURCE_CONTEXT_ALL);
+        }
+        let Ok(wv2) = core_wv.cast::<ICoreWebView2_2>() else {
+            return;
+        };
+        let Ok(env) = wv2.Environment() else {
+            return;
+        };
+        let handler = WebResourceRequestedEventHandler::create(Box::new(move |_sender, args| {
+            let Some(args) = args else {
+                return Ok(());
+            };
+            let state = app.state::<AppState>();
+            if !*state.adblock_enabled.lock().unwrap() {
+                return Ok(());
+            }
+            let Ok(req) = args.Request() else {
+                return Ok(());
+            };
+            let mut raw_uri = PWSTR::null();
+            if req.Uri(&mut raw_uri).is_err() {
+                return Ok(());
+            }
+            let uri = take_pwstr(raw_uri);
+            if !is_yt_ad_url(&uri) {
+                return Ok(());
+            }
+            if let Ok(resp) = env.CreateWebResourceResponse(
+                None,
+                204,
+                windows::core::w!("No Content"),
+                windows::core::w!("Access-Control-Allow-Origin: *"),
+            ) {
+                let _ = args.SetResponse(&resp);
+            }
+            Ok(())
+        }));
+        let mut token = Default::default();
+        let _ = core_wv.add_WebResourceRequested(&handler, &mut token);
+    });
+}
+
+#[cfg(not(target_os = "windows"))]
+fn attach_yt_adblock_filter(_app: &tauri::AppHandle, _wv: &tauri::Webview) {}
 
 /// Attach the receiving end of the bridge (v0.10.0) to
 /// one service webview.
@@ -1505,26 +1937,28 @@ fn settle_popup_close(app: &tauri::AppHandle) {
     clear_download_state(app, &state, POPUP_LABEL, "link-popup");
 }
 
-/// Short Indonesian label for an interrupt reason (v0.14.0),
+/// Short localized label for an interrupt reason (v0.14.0),
 /// shown on failed rows in the downloads drawer. Grouped
 /// coarsely on purpose: the user needs "the network died"
 /// vs "the server refused", not a hex code.
 #[cfg(target_os = "windows")]
 fn dl_reason_label(
     reason: webview2_com::Microsoft::Web::WebView2::Win32::COREWEBVIEW2_DOWNLOAD_INTERRUPT_REASON,
+    lang: &str,
 ) -> String {
     use webview2_com::Microsoft::Web::WebView2::Win32::*;
+    let en = lang == "en";
     let text = if reason == COREWEBVIEW2_DOWNLOAD_INTERRUPT_REASON_NETWORK_DISCONNECTED
         || reason == COREWEBVIEW2_DOWNLOAD_INTERRUPT_REASON_NETWORK_FAILED
         || reason == COREWEBVIEW2_DOWNLOAD_INTERRUPT_REASON_NETWORK_SERVER_DOWN
         || reason == COREWEBVIEW2_DOWNLOAD_INTERRUPT_REASON_NETWORK_TIMEOUT
         || reason == COREWEBVIEW2_DOWNLOAD_INTERRUPT_REASON_NETWORK_INVALID_REQUEST
     {
-        "Jaringan bermasalah"
+        if en { "Network error" } else { "Jaringan bermasalah" }
     } else if reason == COREWEBVIEW2_DOWNLOAD_INTERRUPT_REASON_SERVER_UNAUTHORIZED
         || reason == COREWEBVIEW2_DOWNLOAD_INTERRUPT_REASON_SERVER_FORBIDDEN
     {
-        "Server menolak akses"
+        if en { "Server denied access" } else { "Server menolak akses" }
     } else if reason == COREWEBVIEW2_DOWNLOAD_INTERRUPT_REASON_SERVER_BAD_CONTENT
         || reason == COREWEBVIEW2_DOWNLOAD_INTERRUPT_REASON_SERVER_FAILED
         || reason == COREWEBVIEW2_DOWNLOAD_INTERRUPT_REASON_SERVER_NO_RANGE
@@ -1533,21 +1967,21 @@ fn dl_reason_label(
         || reason == COREWEBVIEW2_DOWNLOAD_INTERRUPT_REASON_SERVER_CONTENT_LENGTH_MISMATCH
         || reason == COREWEBVIEW2_DOWNLOAD_INTERRUPT_REASON_SERVER_CROSS_ORIGIN_REDIRECT
     {
-        "Server bermasalah"
+        if en { "Server error" } else { "Server bermasalah" }
     } else if reason == COREWEBVIEW2_DOWNLOAD_INTERRUPT_REASON_FILE_NO_SPACE {
-        "Ruang disk habis"
+        if en { "Disk full" } else { "Ruang disk habis" }
     } else if reason == COREWEBVIEW2_DOWNLOAD_INTERRUPT_REASON_FILE_ACCESS_DENIED
         || reason == COREWEBVIEW2_DOWNLOAD_INTERRUPT_REASON_FILE_BLOCKED_BY_POLICY
     {
-        "Akses berkas ditolak"
+        if en { "File access denied" } else { "Akses berkas ditolak" }
     } else if reason == COREWEBVIEW2_DOWNLOAD_INTERRUPT_REASON_FILE_MALICIOUS
         || reason == COREWEBVIEW2_DOWNLOAD_INTERRUPT_REASON_FILE_SECURITY_CHECK_FAILED
     {
-        "Diblokir pemeriksaan keamanan"
+        if en { "Blocked by security check" } else { "Diblokir pemeriksaan keamanan" }
     } else if reason == COREWEBVIEW2_DOWNLOAD_INTERRUPT_REASON_USER_SHUTDOWN {
-        "Aplikasi ditutup"
+        if en { "App closed" } else { "Aplikasi ditutup" }
     } else {
-        "Terputus"
+        if en { "Interrupted" } else { "Terputus" }
     };
     text.to_string()
 }
@@ -1633,7 +2067,8 @@ fn emit_download_progress(app: &tauri::AppHandle, id: &str, force: bool) {
             status: status.to_string(),
             can_resume: can.as_bool(),
             reason: if status == "interrupted" {
-                dl_reason_label(reason)
+                let lang = state.lang.lock().unwrap().clone();
+                dl_reason_label(reason, &lang)
             } else {
                 String::new()
             },
@@ -1668,7 +2103,15 @@ fn with_dl_op(
     };
     match op {
         Some(op) => f(&op),
-        None => Err("Unduhan sudah tidak berjalan.".to_string()),
+        None => {
+            let en = state.lang.lock().unwrap().as_str() == "en";
+            Err(if en {
+                "Download is no longer active."
+            } else {
+                "Unduhan sudah tidak berjalan."
+            }
+            .to_string())
+        }
     }
 }
 
@@ -1924,7 +2367,15 @@ fn handle_bridge_message(app: &tauri::AppHandle, id: &str, text: &str) {
             // closure; there is nothing else to do with it
             // until the v0.11.0 panel surfaces liveness.
         }
+        Some("focus") => {
+            if *state.split_mode.lock().unwrap() {
+                let _ = app.emit_to(UI_LABEL, "pane-focused", id.to_string());
+            }
+        }
         Some("pagepointer") => {
+            if *state.split_mode.lock().unwrap() {
+                let _ = app.emit_to(UI_LABEL, "pane-focused", id.to_string());
+            }
             // Outside-click signal for the right-side
             // drawers (v0.12.2 for notifications; generalized
             // to any drawer in v0.14.0): the page reports its
@@ -2169,6 +2620,7 @@ fn begin_graceful_shutdown(app: &tauri::AppHandle) {
     {
         return;
     }
+    restore_all_docked(&state);
     for wv in app.webviews().values() {
         if wv.label().starts_with("service-") || wv.label() == POPUP_LABEL {
             let _ = wv.close();
@@ -2197,13 +2649,21 @@ fn make_tray_menu(
     app: &tauri::AppHandle,
     muted: bool,
     lock_configured: bool,
+    lang: &str,
 ) -> tauri::Result<tauri::menu::Menu<tauri::Wry>> {
     use tauri::menu::{CheckMenuItem, MenuBuilder, MenuItem};
-    let open_item = MenuItem::with_id(app, "tray-open", "Buka Sodium", true, None::<&str>)?;
+    let en = lang == "en";
+    let open_item = MenuItem::with_id(
+        app,
+        "tray-open",
+        if en { "Open Ludiem" } else { "Buka Ludiem" },
+        true,
+        None::<&str>,
+    )?;
     let mute_item = CheckMenuItem::with_id(
         app,
         "tray-mute",
-        "Mode Senyap",
+        if en { "Quiet Mode" } else { "Mode Senyap" },
         true,
         muted,
         None::<&str>,
@@ -2215,15 +2675,27 @@ fn make_tray_menu(
     let lock_item = MenuItem::with_id(
         app,
         "tray-lock",
-        "Kunci Sodium",
+        if en { "Lock Ludiem" } else { "Kunci Ludiem" },
         lock_configured,
         None::<&str>,
     )?;
     // "Bebaskan RAM" (v0.18.0): forwarded to the UI as an event,
     // exactly like tray-mute — the UI owns the action and its
     // toast (see the "free-ram" event).
-    let free_ram_item = MenuItem::with_id(app, "tray-free-ram", "Bebaskan RAM", true, None::<&str>)?;
-    let quit_item = MenuItem::with_id(app, "tray-quit", "Keluar", true, None::<&str>)?;
+    let free_ram_item = MenuItem::with_id(
+        app,
+        "tray-free-ram",
+        if en { "Free RAM" } else { "Bebaskan RAM" },
+        true,
+        None::<&str>,
+    )?;
+    let quit_item = MenuItem::with_id(
+        app,
+        "tray-quit",
+        if en { "Quit" } else { "Keluar" },
+        true,
+        None::<&str>,
+    )?;
     MenuBuilder::new(app)
         .item(&open_item)
         .item(&mute_item)
@@ -2236,9 +2708,10 @@ fn make_tray_menu(
 
 fn build_tray(app: &tauri::AppHandle) -> tauri::Result<()> {
     use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
-    let menu = make_tray_menu(app, false, false)?;
+    let lang = app.state::<AppState>().lang.lock().unwrap().clone();
+    let menu = make_tray_menu(app, false, false, &lang)?;
     let mut builder = TrayIconBuilder::with_id("main-tray")
-        .tooltip("Sodium")
+        .tooltip("Ludiem")
         .menu(&menu)
         .show_menu_on_left_click(false)
         .on_menu_event(|app, event| match event.id.as_ref() {
@@ -2465,10 +2938,13 @@ fn evict_down_to(app: &tauri::AppHandle, state: &AppState, target: usize) {
                     hit
                 };
                 let was_companion = {
-                    let mut comp = state.companion.lock().unwrap();
-                    let hit = comp.as_deref() == Some(v.as_str());
-                    if hit {
-                        *comp = None;
+                    let mut slots = state.split_slots.lock().unwrap();
+                    let mut hit = false;
+                    for slot in slots.iter_mut() {
+                        if matches!(slot, SplitSlot::Service { label } if label == &v) {
+                            *slot = SplitSlot::Empty;
+                            hit = true;
+                        }
                     }
                     hit
                 };
@@ -2504,10 +2980,14 @@ fn set_services_visible(app: tauri::AppHandle, state: State<'_, AppState>, visib
                 }
             }
         }
+        if let Some(window) = state.main_window.lock().unwrap().clone() {
+            sync_docked_windows(&app, &state, &window, false);
+        }
         return;
     }
     if let Some(window) = state.main_window.lock().unwrap().clone() {
         layout_services(&app, &state, &window);
+        sync_docked_windows(&app, &state, &window, true);
     }
     if let Some(wv) = app.get_webview(POPUP_LABEL) {
         let _ = wv.hide();
@@ -2567,14 +3047,17 @@ async fn open_link_popup(
             let _ = wv.hide();
         }
     }
-    // In split view the companion pane would cover the popup's
-    // right half the same way, so it hides too.
-    let companion = state.companion.lock().unwrap().clone();
-    if let Some(comp_label) = &companion {
-        if let Some(wv) = app.get_webview(comp_label) {
-            let _ = wv.hide();
+    // Hide all visible companion service webviews and tuck docked external windows
+    // while the link popup owns the screen.
+    let slots = state.split_slots.lock().unwrap().clone();
+    for slot in &slots {
+        if let SplitSlot::Service { label: comp_label } = slot {
+            if let Some(wv) = app.get_webview(comp_label) {
+                let _ = wv.hide();
+            }
         }
     }
+    sync_docked_windows(&app, &state, &window, false);
     if let Some(wv) = app.get_webview(POPUP_LABEL) {
         let _ = wv.navigate(parsed);
         let (pos, size) = popup_bounds(&window);
@@ -2730,14 +3213,13 @@ async fn close_service(app: tauri::AppHandle, state: State<'_, AppState>, id: St
         *active = None;
     }
     drop(active);
-    // A destroyed webview cannot stay the split companion; the
-    // UI keeps its own stored choice and re-creates it on the
-    // next split entry if it still wants this service there.
-    let mut comp = state.companion.lock().unwrap();
-    if comp.as_deref() == Some(label.as_str()) {
-        *comp = None;
+    let mut slots = state.split_slots.lock().unwrap();
+    for slot in slots.iter_mut() {
+        if matches!(slot, SplitSlot::Service { label: l } if l == &label) {
+            *slot = SplitSlot::Empty;
+        }
     }
-    drop(comp);
+    drop(slots);
     // The per-service settings die with the service (v0.16.3):
     // a service re-added later under the same id starts from
     // the same defaults as a brand-new one — no inherited
@@ -2825,11 +3307,11 @@ fn destroy_webview(app: &tauri::AppHandle, state: &AppState, id: &str) {
         *active = None;
     }
     drop(active);
-    // Same companion cleanup as close_service: a destroyed
-    // webview cannot stay the split companion.
-    let mut comp = state.companion.lock().unwrap();
-    if comp.as_deref() == Some(label.as_str()) {
-        *comp = None;
+    let mut slots = state.split_slots.lock().unwrap();
+    for slot in slots.iter_mut() {
+        if matches!(slot, SplitSlot::Service { label: l } if l == &label) {
+            *slot = SplitSlot::Empty;
+        }
     }
 }
 
@@ -2999,71 +3481,116 @@ fn set_global_mute(app: tauri::AppHandle, state: State<'_, AppState>, muted: boo
     }
 }
 
-/// Rebuild the tray menu from the current mute + lock state
-/// (its two stateful items). Called whenever either flips.
+#[tauri::command]
+fn set_lang(app: tauri::AppHandle, state: State<'_, AppState>, lang: String) {
+    let norm = if lang == "en" { "en" } else { "id" };
+    let flipped = {
+        let mut cur = state.lang.lock().unwrap();
+        let flipped = *cur != norm;
+        if flipped {
+            *cur = norm.to_string();
+        }
+        flipped
+    };
+    if flipped {
+        refresh_tray_menu(&app, &state);
+    }
+}
+
+/// Rebuild the tray menu from the current mute, lock, and language
+/// state. Called whenever any of them flips.
 fn refresh_tray_menu(app: &tauri::AppHandle, state: &AppState) {
     if let Some(tray) = app.tray_by_id("main-tray") {
         let muted = *state.global_mute.lock().unwrap();
         let lock_on = *state.lock_configured.lock().unwrap();
-        if let Ok(menu) = make_tray_menu(app, muted, lock_on) {
+        let lang = state.lang.lock().unwrap().clone();
+        if let Ok(menu) = make_tray_menu(app, muted, lock_on, &lang) {
             let _ = tray.set_menu(Some(menu));
         }
     }
 }
 
-/// Enter split view (v0.9.0): the active service becomes the
-/// main (left) pane at the given ratio; a chosen companion takes
-/// the right pane, otherwise the right side stays empty for the
-/// UI's companion picker. The layout pass enforces the gate, so
-/// entering while the gate fails simply changes nothing visible.
+/// Enter multi-pane split view (2, 3, or 4 panes).
 #[tauri::command]
-fn split_enter(app: tauri::AppHandle, state: State<'_, AppState>, ratio: f64) {
-    // R45: clamp like split_set_ratio — the stored value must
-    // stay in range even for direct invokes.
-    *state.split_ratio.lock().unwrap() = ratio.clamp(0.05, 0.95);
+fn split_enter(
+    app: tauri::AppHandle,
+    state: State<'_, AppState>,
+    layout: String,
+    ratio: f64,
+    ratio2: f64,
+    vratio: f64,
+) {
+    *state.split_layout.lock().unwrap() = normalize_split_layout(&layout).to_string();
+    *state.split_ratio.lock().unwrap() = ratio.clamp(0.1, 0.9);
+    *state.split_ratio2.lock().unwrap() = ratio2.clamp(0.1, 0.9);
+    *state.split_vratio.lock().unwrap() = vratio.clamp(0.1, 0.9);
     *state.split_mode.lock().unwrap() = true;
-    *state.companion_picking.lock().unwrap() = false;
+    *state.split_picking.lock().unwrap() = [false; 3];
     if let Some(window) = state.main_window.lock().unwrap().clone() {
         layout_services(&app, &state, &window);
+        sync_docked_windows(&app, &state, &window, true);
     }
 }
 
-/// Leave split view: the companion is parked by the layout pass
-/// (never closed — leaving split must not kill anything), and
-/// the main pane takes the full content area again.
+/// Switch active split layout ("2-col", "3-col", "3-grid", "4-grid") live.
+/// Any external window docked in a slot beyond the new pane count is restored
+/// cleanly back to its original desktop bounds.
+#[tauri::command]
+fn split_set_layout(app: tauri::AppHandle, state: State<'_, AppState>, layout: String) {
+    let norm = normalize_split_layout(&layout);
+    let count = split_pane_count(norm);
+    *state.split_layout.lock().unwrap() = norm.to_string();
+    *state.split_picking.lock().unwrap() = [false; 3];
+    let to_restore: Vec<isize> = {
+        let mut slots = state.split_slots.lock().unwrap();
+        let mut out = Vec::new();
+        for idx in 0..3 {
+            if idx + 1 >= count {
+                if let SplitSlot::External { hwnd, .. } = slots[idx] {
+                    out.push(hwnd);
+                    slots[idx] = SplitSlot::Empty;
+                }
+            }
+        }
+        out
+    };
+    for h in to_restore {
+        restore_docked_hwnd(&state, h);
+    }
+    if let Some(window) = state.main_window.lock().unwrap().clone() {
+        layout_services(&app, &state, &window);
+        sync_docked_windows(&app, &state, &window, true);
+    }
+}
+
+/// Leave split view: companion webviews are parked, docked external windows
+/// are restored to their original desktop rects, and eviction enforces max_alive.
 #[tauri::command]
 async fn split_exit(app: tauri::AppHandle, state: State<'_, AppState>) -> Result<(), String> {
-    // S28: async + lifecycle, like the five lifecycle commands —
-    // a sync command runs on the main thread, and evicting from
-    // there while a switch holds the lock would deadlock.
     let _lifecycle = state.lifecycle.lock().unwrap();
     *state.split_mode.lock().unwrap() = false;
-    *state.companion_picking.lock().unwrap() = false;
+    *state.split_picking.lock().unwrap() = [false; 3];
+    restore_all_docked(&state);
     if let Some(window) = state.main_window.lock().unwrap().clone() {
         layout_services(&app, &state, &window);
     }
-    // S2 (v0.17.2): leaving split can leave two webviews alive
-    // above the "Hidup bareng" limit — evict back down to it,
-    // like set_max_alive and unpin do.
     evict_over_limit(&app, &state);
     Ok(())
 }
 
-/// Choose (or clear, with None) the split companion. Creating the
-/// companion's webview follows the same rules as a switch —
-/// own profile folder, own zoom, permission handlers — except
-/// eviction: while split is on the two panes are protected (see
-/// split_protected_labels), so creating the companion may exceed
-/// the "Hidup bareng" limit as a special case. Async for the
-/// same WebView2 reason as switch_service.
+/// Assign a web service (or clear with None) to companion slot 1..=3.
 #[tauri::command]
-async fn split_set_companion(
+async fn split_set_slot_service(
     app: tauri::AppHandle,
     state: State<'_, AppState>,
+    slot: usize,
     id: Option<String>,
     url: Option<String>,
 ) -> Result<(), String> {
-    // Lifecycle serialization (v0.16.3): see AppState.lifecycle.
+    if !(1..=3).contains(&slot) {
+        return Err("invalid split slot".into());
+    }
+    let idx = slot - 1;
     let _lifecycle = state.lifecycle.lock().unwrap();
     let window = state
         .main_window
@@ -3071,6 +3598,19 @@ async fn split_set_companion(
         .unwrap()
         .clone()
         .ok_or("main window missing")?;
+
+    // If this slot currently holds a docked external window, restore it first.
+    let old_ext = {
+        let slots = state.split_slots.lock().unwrap();
+        match slots[idx] {
+            SplitSlot::External { hwnd, .. } => Some(hwnd),
+            _ => None,
+        }
+    };
+    if let Some(h) = old_ext {
+        restore_docked_hwnd(&state, h);
+    }
+
     if let (Some(id), Some(url)) = (id, url) {
         if !valid_id(&id) {
             return Err("invalid service id".into());
@@ -3086,70 +3626,303 @@ async fn split_set_companion(
                 let _ = wv.set_zoom(z);
             }
         }
-        // Same bridge attach insurance as switch_service
-        // (v0.10.1): a companion webview that already existed
-        // gets a registration retry if its first one failed.
         ensure_bridge_attached(&app, &state, &id);
-        *state.companion.lock().unwrap() = Some(label.clone());
+        {
+            let mut slots = state.split_slots.lock().unwrap();
+            // Prevent the same service webview from occupying two companion slots.
+            for (i, s) in slots.iter_mut().enumerate() {
+                if i != idx && matches!(s, SplitSlot::Service { label: l } if l == &label) {
+                    *s = SplitSlot::Empty;
+                }
+            }
+            slots[idx] = SplitSlot::Service {
+                label: label.clone(),
+            };
+        }
         let mut mru = state.alive_mru.lock().unwrap();
         mru.retain(|l| l != &label);
         mru.insert(0, label);
     } else {
-        *state.companion.lock().unwrap() = None;
+        state.split_slots.lock().unwrap()[idx] = SplitSlot::Empty;
     }
-    // Choosing (or clearing) the companion ends any replace
-    // pick in progress: the new companion shows under its
-    // header strip, not parked behind the picker.
-    *state.companion_picking.lock().unwrap() = false;
+    state.split_picking.lock().unwrap()[idx] = false;
     layout_services(&app, &state, &window);
     Ok(())
 }
 
-/// Enter or leave "replace companion" picking (v0.9.1): while
-/// picking, the layout parks the current companion so the UI's
-/// picker owns the right pane; leaving picking (the UI's Batal
-/// / Esc, or a choice — which goes through split_set_companion
-/// and resets the flag itself) restores it under its header
-/// strip. Pure flag + relayout: nothing is created, closed or
-/// destroyed here.
+/// Enumerate visible desktop windows eligible for docking into a split pane.
 #[tauri::command]
-fn split_set_picking(app: tauri::AppHandle, state: State<'_, AppState>, picking: bool) {
-    *state.companion_picking.lock().unwrap() = picking;
+fn list_external_windows() -> Vec<win_dock::ExternalWindowInfo> {
+    win_dock::list_windows()
+}
+
+/// Whether Ludiem itself is currently running elevated (as Administrator).
+#[tauri::command]
+fn is_app_elevated() -> bool {
+    win_dock::is_self_elevated()
+}
+
+/// Relaunch Ludiem as Administrator via the standard Windows UAC prompt so
+/// elevated desktop apps (such as CCTV viewers) can be docked into split panes.
+#[tauri::command]
+fn relaunch_as_admin(app: tauri::AppHandle, state: State<'_, AppState>) -> Result<(), String> {
+    let en = state.lang.lock().unwrap().as_str() == "en";
+    if let Some(window) = state.main_window.lock().unwrap().clone() {
+        save_window_state(&app, &window);
+    }
+    restore_all_docked(&state);
+    win_dock::relaunch_as_admin().map_err(|_| {
+        if en {
+            "Administrator elevation was cancelled."
+        } else {
+            "Permintaan akses Administrator dibatalkan."
+        }
+        .to_string()
+    })?;
+    begin_graceful_shutdown(&app);
+    Ok(())
+}
+
+/// Dock an open external Windows application window into companion slot 1..=3.
+#[tauri::command]
+fn split_dock_window(
+    app: tauri::AppHandle,
+    state: State<'_, AppState>,
+    slot: usize,
+    hwnd: isize,
+    title: String,
+    process: String,
+) -> Result<(), String> {
+    if !(1..=3).contains(&slot) {
+        return Err("invalid split slot".into());
+    }
+    let en = state.lang.lock().unwrap().as_str() == "en";
+    if !win_dock::is_valid(hwnd) {
+        return Err(if en {
+            "Selected window is no longer open."
+        } else {
+            "Jendela yang dipilih sudah tertutup."
+        }
+        .to_string());
+    }
+    let window = state
+        .main_window
+        .lock()
+        .unwrap()
+        .clone()
+        .ok_or("main window missing")?;
+    let host_hwnd = main_hwnd_raw(&window).ok_or_else(|| {
+        if en {
+            "Window docking is only supported on Windows."
+        } else {
+            "Dock jendela aplikasi hanya didukung di Windows."
+        }
+        .to_string()
+    })?;
+    let idx = slot - 1;
+
+    // Save original window rect before first dock so Detach restores cleanly.
+    {
+        let mut origins = state.docked_origins.lock().unwrap();
+        if !origins.contains_key(&hwnd) {
+            if let Some(r) = win_dock::get_rect(hwnd) {
+                origins.insert(hwnd, r);
+            }
+        }
+    }
+
+    // Compute this slot's screen rect and test-position immediately to detect UIPI/Admin errors.
+    let (cpos, csize) = service_bounds(&window);
+    let scale = window.scale_factor().unwrap_or(1.0).max(1.0);
+    let layout = state.split_layout.lock().unwrap().clone();
+    let r1 = *state.split_ratio.lock().unwrap();
+    let r2 = *state.split_ratio2.lock().unwrap();
+    let rv = *state.split_vratio.lock().unwrap();
+    let rects = compute_pane_rects(&layout, cpos, csize, r1, r2, rv);
+    if slot >= rects.len() {
+        return Err("slot out of range for current layout".into());
+    }
+    let rect = rects[slot];
+    let body_y = rect.y + COMPANION_STRIP_H;
+    let body_h = (rect.h - COMPANION_STRIP_H).max(80.0);
+    let srect = win_dock::client_rect_to_screen(
+        host_hwnd,
+        (rect.x * scale).round() as i32,
+        (body_y * scale).round() as i32,
+        (rect.w * scale).round() as i32,
+        (body_h * scale).round() as i32,
+    )
+    .ok_or("could not map pane coordinates")?;
+
+    if let Err(dock_err) = win_dock::position_docked(hwnd, srect, true) {
+        state.docked_origins.lock().unwrap().remove(&hwnd);
+        let msg = match dock_err {
+            win_dock::DockError::AccessDenied => {
+                if en {
+                    "ACCESS_DENIED|This app is running as Administrator. Click \"Run as Admin\" below to dock it."
+                } else {
+                    "ACCESS_DENIED|Aplikasi ini berjalan sebagai Administrator. Klik \"Jalankan sebagai Admin\" di bawah untuk menempelkannya."
+                }
+                .to_string()
+            }
+            win_dock::DockError::Closed => {
+                if en {
+                    "Selected window is no longer open."
+                } else {
+                    "Jendela yang dipilih sudah tertutup."
+                }
+                .to_string()
+            }
+            win_dock::DockError::Win32(detail) => {
+                if en {
+                    format!("Windows refused resizing this window ({detail}).")
+                } else {
+                    format!("Windows menolak mengubah ukuran jendela ini ({detail}).")
+                }
+            }
+        };
+        return Err(msg);
+    }
+
+    // Restore any previous different external window that occupied this slot.
+    let old_ext = {
+        let mut slots = state.split_slots.lock().unwrap();
+        let prev = match slots[idx] {
+            SplitSlot::External { hwnd: old_h, .. } if old_h != hwnd => Some(old_h),
+            _ => None,
+        };
+        for (i, s) in slots.iter_mut().enumerate() {
+            if i != idx && matches!(s, SplitSlot::External { hwnd: h, .. } if *h == hwnd) {
+                *s = SplitSlot::Empty;
+            }
+        }
+        slots[idx] = SplitSlot::External {
+            hwnd,
+            title,
+            process,
+        };
+        prev
+    };
+    if let Some(old_h) = old_ext {
+        restore_docked_hwnd(&state, old_h);
+    }
+    state.split_picking.lock().unwrap()[idx] = false;
+    layout_services(&app, &state, &window);
+    sync_docked_windows(&app, &state, &window, true);
+    // Delayed follow-up sync for Qt / MFC / Direct3D apps (like CCTV viewers)
+    // whose un-maximize animation finishes asynchronously after SW_RESTORE.
+    let app_delay = app.clone();
+    let win_delay = window.clone();
+    std::thread::spawn(move || {
+        std::thread::sleep(std::time::Duration::from_millis(200));
+        let st = app_delay.state::<AppState>();
+        sync_docked_windows(&app_delay, &st, &win_delay, true);
+    });
+    Ok(())
+}
+
+/// Detach an external window from slot 1..=3 and restore its original desktop rect.
+#[tauri::command]
+fn split_detach_window(app: tauri::AppHandle, state: State<'_, AppState>, slot: usize) {
+    if !(1..=3).contains(&slot) {
+        return;
+    }
+    let idx = slot - 1;
+    let old_hwnd = {
+        let mut slots = state.split_slots.lock().unwrap();
+        match slots[idx] {
+            SplitSlot::External { hwnd, .. } => {
+                slots[idx] = SplitSlot::Empty;
+                Some(hwnd)
+            }
+            _ => None,
+        }
+    };
+    if let Some(h) = old_hwnd {
+        restore_docked_hwnd(&state, h);
+    }
+    state.split_picking.lock().unwrap()[idx] = false;
     if let Some(window) = state.main_window.lock().unwrap().clone() {
         layout_services(&app, &state, &window);
     }
 }
 
-/// Swap the two split panes: the companion becomes the main
-/// service (Rust's active) and the main becomes the companion.
-/// Both webviews already exist, so this is a pure relayout.
+/// Bring the docked external window in slot 1..=3 to foreground.
 #[tauri::command]
-fn split_swap(app: tauri::AppHandle, state: State<'_, AppState>) {
+fn split_focus_window(state: State<'_, AppState>, slot: usize) {
+    if !(1..=3).contains(&slot) {
+        return;
+    }
+    let idx = slot - 1;
+    let hwnd = {
+        let slots = state.split_slots.lock().unwrap();
+        match slots[idx] {
+            SplitSlot::External { hwnd, .. } => Some(hwnd),
+            _ => None,
+        }
+    };
+    if let Some(h) = hwnd {
+        win_dock::focus_window(h);
+    }
+}
+
+/// Enter or leave replace-picking mode for companion slot 1..=3.
+#[tauri::command]
+fn split_set_picking(app: tauri::AppHandle, state: State<'_, AppState>, slot: usize, picking: bool) {
+    if !(1..=3).contains(&slot) {
+        return;
+    }
+    state.split_picking.lock().unwrap()[slot - 1] = picking;
+    if let Some(window) = state.main_window.lock().unwrap().clone() {
+        layout_services(&app, &state, &window);
+        if !picking {
+            sync_docked_windows(&app, &state, &window, true);
+        }
+    }
+}
+
+/// Swap the main active service (pane 0) with a service in companion slot 1..=3.
+#[tauri::command]
+fn split_swap_slot(app: tauri::AppHandle, state: State<'_, AppState>, slot: usize) {
+    if !(1..=3).contains(&slot) {
+        return;
+    }
+    let idx = slot - 1;
     let active = state.active.lock().unwrap().clone();
-    let companion = state.companion.lock().unwrap().clone();
-    if let (Some(a), Some(c)) = (active, companion) {
+    let comp_label = {
+        let slots = state.split_slots.lock().unwrap();
+        match &slots[idx] {
+            SplitSlot::Service { label } => Some(label.clone()),
+            _ => None,
+        }
+    };
+    if let (Some(a), Some(c)) = (active, comp_label) {
         *state.active.lock().unwrap() = Some(c);
-        *state.companion.lock().unwrap() = Some(a);
+        state.split_slots.lock().unwrap()[idx] = SplitSlot::Service { label: a };
     }
-    *state.companion_picking.lock().unwrap() = false;
+    state.split_picking.lock().unwrap()[idx] = false;
     if let Some(window) = state.main_window.lock().unwrap().clone() {
         layout_services(&app, &state, &window);
     }
 }
 
-/// Set the split ratio (divider keyboard control, double-click
-/// reset). The stored value is the requested ratio; the layout
-/// pass clamps it against the current content width.
+/// Set split ratios (keyboard control or double-click reset).
 #[tauri::command]
-fn split_set_ratio(app: tauri::AppHandle, state: State<'_, AppState>, ratio: f64) {
-    *state.split_ratio.lock().unwrap() = ratio.clamp(0.05, 0.95);
+fn split_set_ratios(
+    app: tauri::AppHandle,
+    state: State<'_, AppState>,
+    ratio: f64,
+    ratio2: f64,
+    vratio: f64,
+) {
+    *state.split_ratio.lock().unwrap() = ratio.clamp(0.1, 0.9);
+    *state.split_ratio2.lock().unwrap() = ratio2.clamp(0.1, 0.9);
+    *state.split_vratio.lock().unwrap() = vratio.clamp(0.1, 0.9);
     if let Some(window) = state.main_window.lock().unwrap().clone() {
         layout_services(&app, &state, &window);
     }
 }
 
-/// Whether the split double gate currently passes, recomputed
-/// fresh (the UI also receives "split-gate" events on changes).
 #[tauri::command]
 fn split_gate(state: State<'_, AppState>) -> bool {
     match state.main_window.lock().unwrap().clone() {
@@ -3158,11 +3931,6 @@ fn split_gate(state: State<'_, AppState>) -> bool {
     }
 }
 
-/// Whether the left mouse button is currently down, asked of
-/// Windows directly. The divider drag session polls this because
-/// Sodium's own UI cannot be trusted to see the release: during
-/// the drag the cursor spends most of its time over the native
-/// service webviews, which swallow the pointer events.
 #[cfg(target_os = "windows")]
 fn left_button_down() -> bool {
     extern "system" {
@@ -3177,20 +3945,9 @@ fn left_button_down() -> bool {
     true
 }
 
-/// Begin a split-divider drag session. A background thread polls
-/// the global cursor position (Window::cursor_position) roughly
-/// every frame, turns it into a split ratio, stores it, relays
-/// out (throttled by the poll rate itself) and reports it to the
-/// UI as "split-ratio" so the divider strip and its
-/// aria-valuenow follow. The session ends when the left button
-/// comes up — wherever the cursor is by then — and the final
-/// ratio goes out as "split-drag-end" for the UI to persist. A
-/// naive pointer-capture drag in the UI would break the moment
-/// the cursor crossed a native webview, which is most of the
-/// drag. The 120 s cap is a safety net for a session whose
-/// window vanished mid-drag.
+/// Begin a split-divider drag session for axis "v1", "v2", or "h".
 #[tauri::command]
-fn split_drag_start(app: tauri::AppHandle, state: State<'_, AppState>) {
+fn split_drag_start(app: tauri::AppHandle, state: State<'_, AppState>, axis: String) {
     if state
         .split_dragging
         .swap(true, std::sync::atomic::Ordering::SeqCst)
@@ -3210,8 +3967,12 @@ fn split_drag_start(app: tauri::AppHandle, state: State<'_, AppState>) {
                 state
                     .split_dragging
                     .store(false, std::sync::atomic::Ordering::SeqCst);
-                let ratio = *state.split_ratio.lock().unwrap();
-                let _ = app.emit_to(UI_LABEL, "split-drag-end", ratio);
+                let payload = SplitRatiosPayload {
+                    ratio: *state.split_ratio.lock().unwrap(),
+                    ratio2: *state.split_ratio2.lock().unwrap(),
+                    vratio: *state.split_vratio.lock().unwrap(),
+                };
+                let _ = app.emit_to(UI_LABEL, "split-drag-end", payload);
                 return;
             }
             let window = match state.main_window.lock().unwrap().clone() {
@@ -3227,25 +3988,59 @@ fn split_drag_start(app: tauri::AppHandle, state: State<'_, AppState>) {
             }
             let size = logical_inner_size(&window);
             let content_w = size.width - SIDEBAR_W;
-            if content_w <= DIVIDER_W + 2.0 {
+            let content_h = size.height - TOPBAR_H;
+            if content_w <= DIVIDER_W * 2.0 + 4.0 || content_h <= DIVIDER_W + 4.0 {
                 continue;
             }
-            // cursor_position is relative to the window's client
-            // area, in physical pixels: to logical content
-            // coordinates, then to a (clamped) ratio.
-            let x = pos.x / scale - SIDEBAR_W;
-            let ratio = clamp_split_ratio(x / (content_w - DIVIDER_W), content_w);
-            let changed = {
-                let mut r = state.split_ratio.lock().unwrap();
-                let changed = (*r - ratio).abs() > 0.0005;
-                if changed {
-                    *r = ratio;
+            let layout = state.split_layout.lock().unwrap().clone();
+            let mut changed = false;
+            if axis == "h" {
+                let y = pos.y / scale - TOPBAR_H;
+                let nv = clamp_split_vratio(y / (content_h - DIVIDER_W), content_h);
+                let mut cur = state.split_vratio.lock().unwrap();
+                if (*cur - nv).abs() > 0.0005 {
+                    *cur = nv;
+                    changed = true;
                 }
-                changed
-            };
+            } else if axis == "v2" && layout == "3-col" {
+                let avail = (content_w - 2.0 * DIVIDER_W).max(1.0);
+                let min3 = MIN_PANE_W3.min(avail / 3.0);
+                let r1 = *state.split_ratio.lock().unwrap();
+                let w0 = (avail * r1).clamp(min3, (avail - 2.0 * min3).max(min3));
+                let rem = (avail - w0).max(1.0);
+                let min2 = MIN_PANE_W3.min(rem / 2.0);
+                let x_in_rem = (pos.x / scale - SIDEBAR_W) - w0 - DIVIDER_W;
+                let w1 = x_in_rem.clamp(min2, (rem - min2).max(min2));
+                let nr2 = (w1 / rem).clamp(0.1, 0.9);
+                let mut cur = state.split_ratio2.lock().unwrap();
+                if (*cur - nr2).abs() > 0.0005 {
+                    *cur = nr2;
+                    changed = true;
+                }
+            } else {
+                let x = pos.x / scale - SIDEBAR_W;
+                let nr1 = if layout == "3-col" {
+                    let avail = (content_w - 2.0 * DIVIDER_W).max(1.0);
+                    let min3 = MIN_PANE_W3.min(avail / 3.0);
+                    let w0 = x.clamp(min3, (avail - 2.0 * min3).max(min3));
+                    (w0 / avail).clamp(0.1, 0.85)
+                } else {
+                    clamp_split_ratio(x / (content_w - DIVIDER_W), content_w)
+                };
+                let mut cur = state.split_ratio.lock().unwrap();
+                if (*cur - nr1).abs() > 0.0005 {
+                    *cur = nr1;
+                    changed = true;
+                }
+            }
             if changed {
                 layout_services(&app, &state, &window);
-                let _ = app.emit_to(UI_LABEL, "split-ratio", ratio);
+                let payload = SplitRatiosPayload {
+                    ratio: *state.split_ratio.lock().unwrap(),
+                    ratio2: *state.split_ratio2.lock().unwrap(),
+                    vratio: *state.split_vratio.lock().unwrap(),
+                };
+                let _ = app.emit_to(UI_LABEL, "split-ratios", payload);
             }
         }
     });
@@ -3524,6 +4319,18 @@ fn read_lock_store(app: &tauri::AppHandle) -> Option<LockStore> {
     serde_json::from_value(cfg.get("sodium.lock")?.clone()).ok()
 }
 
+fn read_saved_lang(app: &tauri::AppHandle) -> String {
+    let cfg = read_config_value(app);
+    match cfg
+        .get("data")
+        .and_then(|d| d.get("sodium.lang"))
+        .and_then(|v| v.as_str())
+    {
+        Some("en") => "en".to_string(),
+        _ => "id".to_string(),
+    }
+}
+
 fn write_lock_store(app: &tauri::AppHandle, store: Option<&LockStore>) -> Result<(), String> {
     // S27: serialize with save_config — both write config.json
     // through the same .tmp file. Callers must not hold
@@ -3765,13 +4572,24 @@ fn lock_setup(
     state: State<'_, AppState>,
     pin: String,
 ) -> Result<(), String> {
+    let en = state.lang.lock().unwrap().as_str() == "en";
     if !valid_pin(&pin) {
-        return Err("PIN harus 4–6 digit angka.".to_string());
+        return Err(if en {
+            "PIN must be 4–6 digits."
+        } else {
+            "PIN harus 4–6 digit angka."
+        }
+        .to_string());
     }
     // R42: setup must not silently replace an existing PIN —
     // changing the PIN goes through lock_change (old PIN first).
     if read_lock_store(&app).is_some() {
-        return Err("PIN sudah diatur — pakai Ganti PIN.".to_string());
+        return Err(if en {
+            "PIN is already set — use Change PIN."
+        } else {
+            "PIN sudah diatur — pakai Ganti PIN."
+        }
+        .to_string());
     }
     let token = random_token()?;
     let blob = dpapi_protect(&token, Some(pin.as_bytes()))?;
@@ -3802,9 +4620,20 @@ fn lock_verify(app: tauri::AppHandle, pin: String) -> bool {
 /// token with the new one. A Hello blob, if any, stays valid —
 /// it wraps the same token.
 #[tauri::command]
-fn lock_change(app: tauri::AppHandle, old_pin: String, new_pin: String) -> Result<bool, String> {
+fn lock_change(
+    app: tauri::AppHandle,
+    state: State<'_, AppState>,
+    old_pin: String,
+    new_pin: String,
+) -> Result<bool, String> {
     if !valid_pin(&new_pin) {
-        return Err("PIN baru harus 4–6 digit angka.".to_string());
+        let en = state.lang.lock().unwrap().as_str() == "en";
+        return Err(if en {
+            "New PIN must be 4–6 digits."
+        } else {
+            "PIN baru harus 4–6 digit angka."
+        }
+        .to_string());
     }
     let Some(mut store) = read_lock_store(&app) else {
         return Ok(false);
@@ -3891,14 +4720,19 @@ fn hello_available_blocking() -> bool {
 /// no window to attach to from a desktop app). True only when
 /// the system reports the user Verified.
 #[cfg(windows)]
-fn hello_verify_blocking(hwnd: windows::Win32::Foundation::HWND) -> bool {
+fn hello_verify_blocking(hwnd: windows::Win32::Foundation::HWND, lang: &str) -> bool {
     use windows::Security::Credentials::UI::{UserConsentVerificationResult, UserConsentVerifier};
     use windows::Win32::System::WinRT::IUserConsentVerifierInterop;
     use windows_future::IAsyncOperation;
     (|| -> windows::core::Result<bool> {
         let interop: IUserConsentVerifierInterop =
             windows::core::factory::<UserConsentVerifier, IUserConsentVerifierInterop>()?;
-        let message = windows::core::HSTRING::from("Buka kunci Sodium");
+        let prompt = if lang == "en" {
+            "Unlock Ludiem"
+        } else {
+            "Buka kunci Ludiem"
+        };
+        let message = windows::core::HSTRING::from(prompt);
         let op: IAsyncOperation<UserConsentVerificationResult> =
             unsafe { interop.RequestVerificationForWindowAsync(hwnd, &message) }?;
         Ok(op.join()? == UserConsentVerificationResult::Verified)
@@ -3907,7 +4741,7 @@ fn hello_verify_blocking(hwnd: windows::Win32::Foundation::HWND) -> bool {
 }
 
 #[cfg(not(windows))]
-fn hello_verify_blocking(_hwnd: ()) -> bool {
+fn hello_verify_blocking(_hwnd: (), _lang: &str) -> bool {
     false
 }
 
@@ -3978,10 +4812,12 @@ fn lock_hello_verify(app: tauri::AppHandle, state: State<'_, AppState>) -> bool 
         // value as a usize and rebuild the HWND inside the
         // closure (the standard pattern for HWND + threads).
         let hwnd_raw = hwnd.0 as usize;
+        let lang = state.lang.lock().unwrap().clone();
         let verified = run_on_com_thread(move || {
-            hello_verify_blocking(windows::Win32::Foundation::HWND(
-                hwnd_raw as *mut std::ffi::c_void,
-            ))
+            hello_verify_blocking(
+                windows::Win32::Foundation::HWND(hwnd_raw as *mut std::ffi::c_void),
+                &lang,
+            )
         })
         .unwrap_or(false);
         if !verified {
@@ -4069,7 +4905,7 @@ fn spawn_idle_watcher(app: tauri::AppHandle) {
 #[tauri::command]
 fn export_config(data: String) -> Result<bool, String> {
     let Some(path) = rfd::FileDialog::new()
-        .set_file_name("sodium-config.json")
+        .set_file_name("ludiem-config.json")
         .add_filter("JSON", &["json"])
         .save_file()
     else {
@@ -4085,7 +4921,7 @@ fn export_config(data: String) -> Result<bool, String> {
 /// orders of magnitude smaller, and the UI validates the
 /// contents before anything is applied.
 #[tauri::command]
-fn import_config() -> Result<Option<String>, String> {
+fn import_config(state: State<'_, AppState>) -> Result<Option<String>, String> {
     let Some(path) = rfd::FileDialog::new()
         .add_filter("JSON", &["json"])
         .pick_file()
@@ -4094,7 +4930,13 @@ fn import_config() -> Result<Option<String>, String> {
     };
     let size = std::fs::metadata(&path).map(|m| m.len()).unwrap_or(0);
     if size > 16 * 1024 * 1024 {
-        return Err("Berkas terlalu besar (maks 16 MB).".to_string());
+        let en = state.lang.lock().unwrap().as_str() == "en";
+        return Err(if en {
+            "File is too large (max 16 MB)."
+        } else {
+            "Berkas terlalu besar (maks 16 MB)."
+        }
+        .to_string());
     }
     let text = std::fs::read_to_string(&path).map_err(|e| e.to_string())?;
     Ok(Some(text))
@@ -4102,6 +4944,7 @@ fn import_config() -> Result<Option<String>, String> {
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+    win_dock::wait_for_relaunch_arg();
     tauri::Builder::default()
         // Single instance: a second launch must not fight the first one
         // over the same WebView2 profile folders (they are locked per
@@ -4161,7 +5004,10 @@ pub fn run() {
         )
         .manage(AppState {
             max_alive: Mutex::new(1),
+            split_layout: Mutex::new("2-col".to_string()),
             split_ratio: Mutex::new(0.5),
+            split_ratio2: Mutex::new(0.5),
+            split_vratio: Mutex::new(0.5),
             zoom: Mutex::new(HashMap::new()),
             adblock_script: Mutex::new(BUNDLED_YT_ADBLOCK.to_string()),
             adblock_enabled: Mutex::new(true),
@@ -4170,6 +5016,7 @@ pub fn run() {
             profile_gen: Mutex::new(HashMap::new()),
             gate_check_worker: std::sync::atomic::AtomicBool::new(false),
             notif_save_worker: std::sync::atomic::AtomicBool::new(false),
+            lang: Mutex::new("id".to_string()),
             ..Default::default()
         })
         .setup(|app| {
@@ -4178,7 +5025,7 @@ pub fn run() {
             // supports `add_child`; a config-created window is a
             // WebviewWindow, which cannot host service webviews.
             let mut win_builder = tauri::window::WindowBuilder::new(app, "main")
-                .title("Sodium")
+                .title("Ludiem")
                 .inner_size(1280.0, 800.0)
                 .min_inner_size(900.0, 600.0);
             if let Some(saved) = load_window_state(app.handle()) {
@@ -4227,6 +5074,7 @@ pub fn run() {
             if let Ok(dir) = app.path().download_dir() {
                 *state.download_dir.lock().unwrap() = dir;
             }
+            *state.lang.lock().unwrap() = read_saved_lang(app.handle());
             if build_tray(app.handle()).is_ok() {
                 state
                     .tray_ok
@@ -4243,6 +5091,7 @@ pub fn run() {
                 refresh_tray_menu(app.handle(), &state);
             }
             spawn_idle_watcher(app.handle().clone());
+            spawn_dock_watcher(app.handle().clone());
             Ok(())
         })
         // Allow notification requests (unanswered, WebView2 denies
@@ -4267,14 +5116,22 @@ pub fn run() {
             set_service_notif,
             set_service_media,
             set_global_mute,
+            set_lang,
             split_enter,
             split_exit,
-            split_set_companion,
+            split_set_layout,
+            split_set_slot_service,
+            split_dock_window,
+            split_detach_window,
+            split_focus_window,
             split_set_picking,
-            split_swap,
-            split_set_ratio,
+            split_swap_slot,
+            split_set_ratios,
             split_drag_start,
             split_gate,
+            list_external_windows,
+            is_app_elevated,
+            relaunch_as_admin,
             open_link_popup,
             close_link_popup,
             open_external,
@@ -4334,6 +5191,8 @@ pub fn run() {
                         // size is healthy again. Layout is
                         // idempotent, so the extra call is cheap.
                         apply_window_layout(&window.app_handle(), window);
+                        let state = window.app_handle().state::<AppState>();
+                        sync_docked_windows(&window.app_handle(), &state, window, true);
                     }
                     WindowEvent::Focused(false) => {
                         let _ = window
@@ -4343,15 +5202,15 @@ pub fn run() {
                     }
                     WindowEvent::CloseRequested { api, .. } => {
                         save_window_state(&window.app_handle(), window);
-                        // With a tray icon, closing hides the window:
-                        // services keep running (and notifying) in
-                        // the background. Real exit is the tray
-                        // menu's "Keluar".
                         let handle = window.app_handle();
                         let state = handle.state::<AppState>();
+                        // Tuck docked external windows cleanly behind before hiding.
                         if state.tray_ok.load(std::sync::atomic::Ordering::Relaxed) {
                             api.prevent_close();
                             let _ = window.hide();
+                            sync_docked_windows(handle, &state, window, false);
+                        } else {
+                            restore_all_docked(&state);
                         }
                     }
                     _ => {}
@@ -4360,18 +5219,14 @@ pub fn run() {
             if let WindowEvent::Resized(_) = event {
                 apply_window_layout(&window.app_handle(), window);
             }
-            // Moving between monitors can flip the split gate
-            // either way; recheck it (debounced inside
-            // schedule_gate_check). A display scale change needs
-            // no arm of its own: Tauri 2 has no ScaleChanged
-            // window event — the change surfaces as Resized,
-            // whose branch above already rechecks the gate.
             if let WindowEvent::Moved(_) = event {
                 schedule_gate_check(&window.app_handle());
+                let state = window.app_handle().state::<AppState>();
+                sync_docked_windows(&window.app_handle(), &state, window, false);
             }
         })
         .build(tauri::generate_context!())
-        .expect("error while building Sodium")
+        .expect("error while building Ludiem")
         .run(|app, event| {
             // Intercept exit requests (Windows shutdown/logoff and
             // any app.exit land here): hold the exit until the
@@ -4394,7 +5249,56 @@ pub fn run() {
 
 #[cfg(test)]
 mod tests {
-    use super::{parse_unread, valid_id, valid_url};
+    use super::{compute_pane_rects, is_yt_ad_url, parse_unread, valid_id, valid_url, DIVIDER_W};
+    use tauri::{LogicalPosition, LogicalSize};
+
+    #[test]
+    fn yt_ad_url_matching() {
+        assert!(is_yt_ad_url("https://googleads.g.doubleclick.net/pagead/id"));
+        assert!(is_yt_ad_url("https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js"));
+        assert!(is_yt_ad_url("https://www.googleadservices.com/pagead/conversion"));
+        assert!(is_yt_ad_url("https://adservice.google.com/adsid/integrator.js"));
+        assert!(is_yt_ad_url("https://www.youtube.com/pagead/adview?ai=123"));
+        assert!(is_yt_ad_url("https://www.youtube.com/api/stats/ads?ns=yt"));
+        assert!(is_yt_ad_url("https://music.youtube.com/ptracking?ei=abc"));
+        assert!(is_yt_ad_url("https://www.youtube.com/get_midroll_info?v=1"));
+        assert!(is_yt_ad_url("https://www.youtube.com/pcs/activeview?x=1"));
+        // Legitimate YouTube / Google URLs MUST NEVER be blocked:
+        assert!(!is_yt_ad_url("https://www.youtube.com/watch?v=dQw4w9WgXcQ"));
+        assert!(!is_yt_ad_url("https://www.youtube.com/youtubei/v1/player?key=abc"));
+        assert!(!is_yt_ad_url("https://www.youtube.com/youtubei/v1/ad_break?key=abc"));
+        assert!(!is_yt_ad_url("https://rr1---sn-abc.googlevideo.com/videoplayback?id=1"));
+        assert!(!is_yt_ad_url("https://i.ytimg.com/vi/dQw4w9WgXcQ/hqdefault.jpg"));
+        assert!(!is_yt_ad_url("https://accounts.google.com/ServiceLogin"));
+        assert!(!is_yt_ad_url("https://music.youtube.com/"));
+    }
+
+    #[test]
+    fn split_pane_geometry_layouts() {
+        let pos = LogicalPosition::new(76.0, 44.0);
+        let size = LogicalSize::new(1200.0, 760.0);
+
+        let r2 = compute_pane_rects("2-col", pos, size, 0.5, 0.5, 0.5);
+        assert_eq!(r2.len(), 2);
+        assert!((r2[0].w + DIVIDER_W + r2[1].w - size.width).abs() < 0.01);
+        assert_eq!(r2[1].x, pos.x + r2[0].w + DIVIDER_W);
+
+        let r3c = compute_pane_rects("3-col", pos, size, 1.0 / 3.0, 0.5, 0.5);
+        assert_eq!(r3c.len(), 3);
+        assert!((r3c[0].w + r3c[1].w + r3c[2].w + 2.0 * DIVIDER_W - size.width).abs() < 0.01);
+
+        let r3g = compute_pane_rects("3-grid", pos, size, 0.5, 0.5, 0.5);
+        assert_eq!(r3g.len(), 3);
+        assert_eq!(r3g[0].h, size.height);
+        assert!((r3g[1].h + DIVIDER_W + r3g[2].h - size.height).abs() < 0.01);
+
+        let r4 = compute_pane_rects("4-grid", pos, size, 0.5, 0.5, 0.5);
+        assert_eq!(r4.len(), 4);
+        assert!((r4[0].w + DIVIDER_W + r4[1].w - size.width).abs() < 0.01);
+        assert!((r4[0].h + DIVIDER_W + r4[2].h - size.height).abs() < 0.01);
+        assert_eq!(r4[3].x, r4[1].x);
+        assert_eq!(r4[3].y, r4[2].y);
+    }
 
     #[test]
     fn unread_from_titles() {

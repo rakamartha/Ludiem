@@ -1,8 +1,8 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "Sodium",
-  "version": "0.18.1",
-  "identifier": "id.sodium.desktop",
+  "productName": "Ludiem",
+  "version": "0.1.0",
+  "identifier": "id.ludiem.desktop",
   "build": {
     "frontendDist": "../ui"
   },
@@ -29,7 +29,7 @@
       }
     },
     "category": "SocialNetworking",
-    "shortDescription": "All your social & messaging services in one place - the light way.",
-    "longDescription": "Sodium is a clean-room, lightweight rebuild of the Ferdium concept: every service you add, only one (or your pinned ones) alive at a time, so RAM stays flat no matter how many services you register."
+    "shortDescription": "All your social, web services, and desktop apps in one lightweight multi-pane window.",
+    "longDescription": "Ludiem is a lightweight desktop workspace aggregator built with Tauri 2: manage multiple web services with strict RAM limits, split up to 4 panes, and dock other Windows apps right alongside your services."
   }
 }

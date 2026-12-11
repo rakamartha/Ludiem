@@ -1,102 +1,42 @@
-# Sodium (Na)
+# Ludiem
 
-**Semua aplikasi chat dan layanan web kamu, dalam satu jendela yang ringan.**
+**Semua layanan web, chat, dan aplikasi Windows kamu dalam satu jendela multi-panel yang ringan.**
 
-Suka ide Ferdium, tapi capek sama RAM-nya? Sodium adalah pembangunan ulang ide itu dari nol: WhatsApp, Telegram, email, marketplace, sampai AI Studio tinggal dalam satu aplikasi Windows yang kecil — installernya cuma sekitar 2 MB — dan pemakaian RAM-nya dijaga tetap rendah dengan satu aturan sederhana: **kamu yang menentukan berapa layanan boleh hidup bersamaan.**
+Ludiem adalah aplikasi desktop Windows ringan berbasis **Tauri 2 + WebView2** (dikustomisasi dari basis [Sodium](https://github.com/aindranto/Sodium), MIT License, yang terinspirasi konsep [Ferdium](https://github.com/ferdium/ferdium-app)).
 
-### [⬇ Unduh versi terbaru](https://github.com/aindranto/Sodium/releases/latest)
-Versi terbaru: **0.18.1** — lihat [catatan rilis](https://github.com/aindranto/Sodium/releases/latest).
-Website resmi: https://aindranto.github.io/sodium-website/
+## Fitur Utama
 
-Untuk Windows 10/11 (memakai WebView2 yang sudah terpasang di Windows).
+- **Ringan & Hemat RAM**: Memakai WebView2 bawaan Windows tanpa membundel Chromium. Atur batas layanan aktif bersamaan (*Hidup bareng*), pin layanan penting, atau gunakan tombol **Bebaskan RAM** kapan saja.
+- **Split Screen 2, 3, dan 4 Panel**:
+  - **2 Panel** (`1×2` kiri & kanan)
+  - **3 Panel — 3 Kolom** (`1×3`)
+  - **3 Panel — 1 Kiri + 2 Kanan**
+  - **4 Panel — Grid 2×2**
+  - Pembatas vertikal dan horizontal dapat diseret untuk mengatur ukuran panel.
+- **Dock Aplikasi Windows Terbuka**: Di setiap slot panel split, pilih tab **Aplikasi Terbuka** untuk menempelkan jendela aplikasi Windows lain (Spotify, VS Code, Notepad, File Explorer, Discord, dll.) tepat di dalam panel Ludiem, lengkap dengan tombol **Fokus** dan **Lepas (Detach)**.
+- **Bilingual (Bahasa Indonesia & English)**: Ganti bahasa secara instan di **Pengaturan → Tampilan → Bahasa** atau lewat **Quick Switcher (`Alt+Space`)**, otomatis tersinkron hingga ke menu system tray dan prompt Windows Hello.
+- **Multi-Akun & Manajemen Layanan**: Katalog 31 layanan populer + custom URL, sesi login terisolasi per layanan, pengelompokan layanan, zoom per layanan, YouTube Adblock, Mode Senyap + Jadwal Tenang, Panel Notifikasi, Panel Unduhan, Kunci Aplikasi (PIN + Windows Hello), Tema **Obsidian Lu** & **Glass**, serta Ekspor/Impor konfigurasi JSON.
+- **Update dari GitHub Releases**: Terhubung ke [rakamartha/Ludiem](https://github.com/rakamartha/Ludiem/releases).
 
-## Kenapa bisa ringan?
+## Pengembangan & Rilis
 
-Aplikasi sejenis yang berbasis Electron menggendong Chromium-nya sendiri: ratusan MB hanya untuk cangkangnya, ditambah RAM untuk setiap layanan yang terbuka. Sodium berbeda di dua hal:
+Persyaratan di Windows: Rust (`stable-x86_64-pc-windows-msvc`), Node.js 20+, Visual Studio C++ Build Tools (Windows SDK), dan WebView2.
 
-- **Dibangun dengan Tauri 2 + WebView2 bawaan Windows.** Tidak ada Chromium yang dibundel, makanya installernya cuma ±2 MB dan cangkang aplikasinya hanya memakai puluhan MB RAM.
-- **"Hidup bareng" — batas layanan aktif yang kamu atur sendiri** (1 / 2 / 3 / 5 / ∞, bawaan 1). Layanan di luar batas ditutup *beneran*, bukan disembunyikan. Daftarkan 15 layanan pun, RAM yang terpakai sebatas jumlah yang kamu izinkan hidup. Layanan yang ditutup dibuka lagi dalam 1–3 detik dengan sesi login tetap utuh, dan layanan favorit bisa di-**pin** supaya selalu hidup. Bila RAM sudah menumpuk, satu ketukan **Bebaskan RAM** (menu tray atau Pengaturan > Umum) menutup semua layanan kecuali yang aktif, yang di-pin, yang sedang mengunduh, dan pasangan split.
-
-Hasil ukur di mesin yang sama (WhatsApp + Google AI Studio aktif): **Ferdium 1.022 MB vs Sodium ±860 MB** — dan selisihnya membesar seiring banyaknya layanan yang kamu daftarkan, karena di Sodium layanan yang tidak aktif tidak makan RAM sama sekali.
-
-## Fitur
-
-### Semua layananmu, satu tempat
-- **Katalog 31 layanan populer** — tambahkan dengan sekali klik, atau pakai **custom URL** untuk layanan apa pun.
-- **Multi-akun**: duplikat layanan yang sama untuk masuk dengan akun kedua, ketiga, dan seterusnya. Duplikat disisipkan tepat di bawah layanan sumbernya, jadi kelompok tidak terpecah.
-- **Kelompok layanan** (mis. "KERJA" dan "PRIBADI") dengan garis pemisah yang jelas di sidebar — dan satu kelompok bisa dihidupkan sekaligus. Nama kelompok bisa diganti dan kelompok bisa digeser seblok, lewat tombol pensil dan panah di header kelompok atau menu klik kanan; nama selalu tampil seluruhnya kapital, huruf dikapitalkan langsung saat diketik, dan nama kelompok lama berubah jadi kapital saat aplikasi dibuka.
-
-### Notifikasi tidak ada yang kelewat
-- **Panel Notifikasi terpusat**: notifikasi dari semua layanan terkumpul dalam satu laci; klik satu notifikasi untuk pindah ke layanannya. Riwayatnya tersimpan walau aplikasi ditutup.
-- Notifikasi Windows tetap muncul seperti biasa, sama seperti di browser.
-- **Mode Senyap + Jadwal Tenang**: bisukan semua notifikasi untuk 30 menit, 2 jam, semalaman, atau terjadwal tiap malam — panel tetap mencatat semuanya untuk dibaca nanti.
-- Izin notifikasi serta mikrofon/kamera diatur **per layanan**.
-
-### Unduhan yang kelihatan progresnya
-- **Panel unduhan berbentuk laci** dengan bar progres dan persen asli, ukuran, dan kecepatan unduh.
-- **Jeda, Lanjut, dan Batal** per unduhan; **Buka file** atau **Buka folder** langsung dari panel.
-- Layanan yang sedang mengunduh tidak ditutup otomatis sampai unduhannya selesai.
-
-### Kerja cepat
-- **Split view**: dua layanan berdampingan dalam satu jendela (untuk layar lebar).
-- **Quick Switcher** — tekan **Alt+Space**, ketik nama layanan, Enter. Atau pindah langsung dengan **Ctrl+1..9**, atau ke layanan sebelum/berikutnya sesuai urutan sidebar dengan **Ctrl+Tab** / **Ctrl+Shift+Tab**.
-- Tarik & letakkan file langsung ke halaman layanan, sama seperti di browser.
-- Sodium bersembunyi di system tray saat jendela ditutup — layanan dan notifikasi tetap berjalan.
-
-### Rapi, dan bisa diatur sesukamu
-- **Panel Pengaturan terpadu** (gir di bawah sidebar, atau **Ctrl+,**): layanan, kelompok, tampilan, adblock, sampai ekspor/impor — semua dalam satu panel. Grup Pengaturan bisa dilipat (bawaan tertutup, statusnya diingat), dan pengaturannya memakai saklar.
-- **Dua tema**: Obsidian Na bawaan, atau Glass dengan chrome blur — pilih di Pengaturan > Tampilan.
-- **Kunci aplikasi** dengan PIN dan Windows Hello — tombol gembok di sidebar, dan pilihan kapan kunci aktif (saat aplikasi dibuka lagi atau setelah tidak aktif).
-- Ikon layanan memakai logo brand asli atau glyph bersih **tanpa emoji**, dan bisa kamu atur sendiri: unggah gambar, pilih warna tile, sampai geser **slider hue** untuk mewarnai ulang ikon.
-- **Zoom per layanan** 50%–200%, tersimpan permanen.
-- **Adblock khusus YouTube** untuk menyembunyikan dan melewati iklan.
-- **Ekspor & impor konfigurasi** dalam satu file JSON untuk pindah PC (sesi login tidak ikut berpindah — di PC baru cukup login ulang per layanan). Impor yang gagal tidak merusak konfigurasi yang ada, dan cadangan sebelum impor bisa dipulihkan dari Data & Tentang.
-- **Update dari dalam aplikasi**: Sodium memeriksa versi baru secara berkala dan bisa mengunduh serta memasang installernya sendiri, tanpa membuka browser.
-
-## Tampilan
-
-![Layar sambutan Sodium](docs/screenshots/welcome.png)
-*Layar sambutan — tiga kartu fitur utama.*
-
-![Pemilih layanan](docs/screenshots/picker.png)
-*Pemilih layanan — layanan populer sekali klik, plus custom URL.*
-
-![Split view](docs/screenshots/split-view.png)
-*Split view — dua layanan berdampingan dalam satu jendela.*
-
-![Pengaturan layanan](docs/screenshots/settings-layanan.png)
-*Pengaturan → Layanan — semua layanan terdaftar, tersusun per kelompok, lengkap dengan status pin dan nonaktif.*
-
-![Panel unduhan](docs/screenshots/downloads-drawer.png)
-*Panel Unduhan — riwayat unduhan berkepala hari, dengan tombol Buka file dan Buka folder.*
-
-![Pengaturan keamanan](docs/screenshots/settings-keamanan.png)
-*Pengaturan → Keamanan — kunci aplikasi dengan PIN dan Windows Hello, dengan penjelasan batasnya yang jujur.*
-
-## Cara pasang
-
-1. Unduh `Sodium_..._x64-setup.exe` dari [halaman Releases](https://github.com/aindranto/Sodium/releases/latest).
-2. Jalankan installernya. Karena Sodium belum ditandatangani secara digital, Windows SmartScreen mungkin muncul — klik **More info → Run anyway**.
-3. Pilih layanan pertamamu dari katalog. Selesai — layanan berikutnya tinggal tambah lewat tombol "+".
-
-## Privasi
-
-Semua data dan sesi login tersimpan **lokal di PC kamu** (folder profil per layanan di `%APPDATA%`). Sodium tidak punya server, tidak butuh akun, dan tidak mengirim datamu ke mana pun.
-
-## Pengembangan
-
-Persyaratan: [Rust](https://www.rust-lang.org/tools/install), Node 20+, dan runtime WebView2 (sudah terpasang di Windows 11).
-
-```bash
+```powershell
 npm install
 npm run dev     # mode pengembangan
 npm run build   # hasil installer di src-tauri/target/release/bundle
 ```
 
-Rancangan lengkap dan alasan di balik keputusan desainnya ada di [docs/BLUEPRINT.md](docs/BLUEPRINT.md).
+Untuk merilis versi baru ke GitHub Releases (agar fitur **Cek update** otomatis mendeteksi rilis terbaru):
+
+```powershell
+git tag v0.1.0
+git push origin main --tags
+```
+
+GitHub Actions (`.github/workflows/build.yml`) akan otomatis membangun installer NSIS (`setup.exe`) dan MSI lalu melampirkannya ke halaman Releases lengkap dengan digest SHA-256.
 
 ## Lisensi
 
-MIT. Sodium adalah reimplementasi *clean-room* yang terinspirasi konsep [Ferdium](https://github.com/ferdium/ferdium-app) (Apache-2.0), bukan fork dari kodenya — terima kasih kepada komunitas Ferdium atas idenya.
-
-Asal nama: Ferdium memakai nama unsur kimia, jadi versi ringannya adalah **Sodium** — unsur sungguhan (`Na`), salah satu logam paling ringan. **So**dium, untuk **So**cial.
+MIT. Lihat [LICENSE](LICENSE). Dibangun di atas basis [aindranto/Sodium](https://github.com/aindranto/Sodium) (MIT).

@@ -1,12 +1,12 @@
 [package]
-name = "sodium"
-version = "0.18.1"
-description = "Sodium - lightweight social aggregator inspired by Ferdium"
-authors = ["Agung Indra Oktoverianto"]
+name = "ludiem"
+version = "0.1.0"
+description = "Ludiem - lightweight multi-pane social & workspace aggregator"
+authors = ["Ludiem Contributors", "Agung Indra Oktoverianto"]
 edition = "2021"
 
 [lib]
-name = "sodium_lib"
+name = "ludiem_lib"
 crate-type = ["staticlib", "cdylib", "rlib"]
 
 [build-dependencies]
@@ -39,6 +39,6 @@ sha2 = "=0.11.2"
 # operation's type can be named.
 [target.'cfg(target_os = "windows")'.dependencies]
 webview2-com = "0.39"
-windows = { version = "0.62", features = ["Win32_Foundation", "Win32_Security_Cryptography", "Win32_System_Com", "Win32_System_SystemInformation", "Win32_System_WinRT", "Win32_UI_Input_KeyboardAndMouse", "Security_Credentials_UI"] }
+windows = { version = "0.62", features = ["Win32_Foundation", "Win32_Graphics_Dwm", "Win32_Graphics_Gdi", "Win32_Security", "Win32_Security_Cryptography", "Win32_System_Com", "Win32_System_SystemInformation", "Win32_System_Threading", "Win32_System_WinRT", "Win32_UI_Input_KeyboardAndMouse", "Win32_UI_Shell", "Win32_UI_WindowsAndMessaging", "Security_Credentials_UI"] }
 windows-future = "0.3"
 

@@ -1,8 +1,8 @@
 {
-  "name": "sodium",
-  "version": "0.18.1",
+  "name": "ludiem",
+  "version": "0.1.0",
   "private": true,
-  "description": "Sodium - a lightweight social & messaging aggregator, inspired by Ferdium. One webview alive at a time.",
+  "description": "Ludiem - lightweight multi-pane social & workspace aggregator with 2/3/4 split view and Windows app docking.",
   "scripts": {
     "tauri": "tauri",
     "dev": "tauri dev",

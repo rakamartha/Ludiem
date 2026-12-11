@@ -80,7 +80,7 @@ function storageSet(key, value) {
     const now = Date.now();
     if (now - storageFullWarnedAt > 10000) {
       storageFullWarnedAt = now;
-      showToast("Penyimpanan penuh — perubahan tidak tersimpan.");
+      showToast(tr("storage.full"));
     }
     return false;
   }
@@ -156,7 +156,7 @@ function healDuplicateIds(list) {
 // checkYtAdblock(); the on/off switch (sodium.ytAdblock) and its
 // version metadata (sodium.ytAdblockInfo, no script content) stay
 // in CFG_KEYS as ordinary settings.
-const CFG_KEYS = ["sodium.services", "sodium.pinned", "sodium.disabled", "sodium.groups", "sodium.showNames", "sodium.lastActive", "sodium.onboarded", "sodium.zoom", "sodium.zoomByService", "sodium.maxAlive", "sodium.downloads", "sodium.dlSeenAt", "sodium.lastUpdateCheck", "sodium.iconSize", "sodium.ytAdblock", "sodium.ytAdblockInfo", "sodium.splitRatio", "sodium.splitCompanion", "sodium.splitOn", "sodium.notifSeenAt", "sodium.mute", "sodium.lockAuto", "sodium.lockTrigger", "sodium.theme"];
+const CFG_KEYS = ["sodium.services", "sodium.pinned", "sodium.disabled", "sodium.groups", "sodium.showNames", "sodium.lastActive", "sodium.onboarded", "sodium.zoom", "sodium.zoomByService", "sodium.maxAlive", "sodium.downloads", "sodium.dlSeenAt", "sodium.lastUpdateCheck", "sodium.iconSize", "sodium.ytAdblock", "sodium.ytAdblockInfo", "sodium.splitRatio", "sodium.splitRatio2", "sodium.splitVRatio", "sodium.splitLayout", "sodium.splitCompanion", "sodium.splitSlots", "sodium.splitOn", "sodium.notifSeenAt", "sodium.mute", "sodium.lockAuto", "sodium.lockTrigger", "sodium.theme", "sodium.lang"];
 let cfgRev = parseInt(localStorage.getItem("sodium.cfgRev") || "0", 10) || 0;
 let cfgTimer = null;
 let applyingConfig = false;
@@ -176,7 +176,7 @@ function scheduleConfigSave() {
       const now = Date.now();
       if (now - storageFullWarnedAt > 10000) {
         storageFullWarnedAt = now;
-        showToast("Gagal menyimpan config.json — perubahan mungkin hilang.");
+        showToast(tr("storage.configFail"));
       }
     });
   }, 250);
@@ -211,6 +211,7 @@ function applyTheme() {
   document.documentElement.setAttribute("data-theme", theme);
 }
 applyTheme();
+applyI18nDom();
 
 const nav = document.getElementById("services");
 const svcFadeTop = document.getElementById("svcFadeTop");
@@ -233,17 +234,17 @@ function hostOf(u) {
 // (new URL already lowercases the host).
 function validateServiceUrl(raw) {
   const v = String(raw || "").trim();
-  if (!v) return { ok: false, error: "URL layanan wajib diisi." };
+  if (!v) return { ok: false, error: tr("valid.urlRequired") };
   let url = v;
   if (!/^[a-z][a-z0-9+.-]*:\/\//i.test(url)) url = "https://" + url;
   let parsed;
-  try { parsed = new URL(url); } catch { return { ok: false, error: "URL tidak valid." }; }
-  if (parsed.protocol !== "http:" && parsed.protocol !== "https:") return { ok: false, error: "URL harus diawali http:// atau https://." };
-  if (!parsed.hostname) return { ok: false, error: "URL tidak punya host." };
+  try { parsed = new URL(url); } catch { return { ok: false, error: tr("valid.urlInvalid") }; }
+  if (parsed.protocol !== "http:" && parsed.protocol !== "https:") return { ok: false, error: tr("valid.urlScheme") };
+  if (!parsed.hostname) return { ok: false, error: tr("valid.urlNoHost") };
   // R43: a userinfo URL (https://user:pass@host/) is never a
   // legitimate service address — reject it here so every path
   // (add, edit, import) refuses it the same way.
-  if (parsed.username || parsed.password) return { ok: false, error: "URL tidak boleh memakai userinfo." };
+  if (parsed.username || parsed.password) return { ok: false, error: tr("valid.urlUserinfo") };
   return { ok: true, url, key: parsed.href };
 }
 // A service already using this URL (normalised key), if any —
@@ -374,19 +375,23 @@ function muteOnNow() { return !!(muteEff && muteEff.on); }
 
 function fmtClock(ms) {
   const d = new Date(ms);
-  return String(d.getHours()).padStart(2, "0") + "." + String(d.getMinutes()).padStart(2, "0");
+  const sep = lang === "en" ? ":" : ".";
+  return String(d.getHours()).padStart(2, "0") + sep + String(d.getMinutes()).padStart(2, "0");
+}
+function fmtSchedTime(hhmm) {
+  return lang === "en" ? hhmm : hhmm.replace(":", ".");
 }
 function muteDaysLabel() {
-  if (muteCfg.schedDays === "everyday") return "Setiap hari";
-  if (muteCfg.schedDays === "weekdays") return "Hari kerja";
-  if (muteCfg.schedDays === "weekend") return "Akhir pekan";
-  return "Hari pilihan";
+  if (muteCfg.schedDays === "everyday") return tr("mute.daysEveryday");
+  if (muteCfg.schedDays === "weekdays") return tr("mute.daysWeekdays");
+  if (muteCfg.schedDays === "weekend") return tr("mute.daysWeekend");
+  return tr("mute.daysCustomLabel");
 }
 function muteStatusText() {
-  if (muteEff.manual) return muteEff.manualEnd ? "Senyap sampai " + fmtClock(muteEff.manualEnd) : "Senyap sampai dimatikan";
-  if (muteEff.sched) return "Jadwal Tenang aktif · " + muteCfg.schedStart.replace(":", ".") + "–" + muteCfg.schedEnd.replace(":", ".");
-  if (muteCfg.schedOn) return "Nonaktif · Jadwal Tenang " + muteCfg.schedStart.replace(":", ".") + "–" + muteCfg.schedEnd.replace(":", ".") + " · " + muteDaysLabel();
-  return "Nonaktif";
+  if (muteEff.manual) return muteEff.manualEnd ? tr("mute.statusUntil", { time: fmtClock(muteEff.manualEnd) }) : tr("mute.statusUntilOff");
+  if (muteEff.sched) return tr("mute.statusSchedOn", { start: fmtSchedTime(muteCfg.schedStart), end: fmtSchedTime(muteCfg.schedEnd) });
+  if (muteCfg.schedOn) return tr("mute.statusSchedIdle", { start: fmtSchedTime(muteCfg.schedStart), end: fmtSchedTime(muteCfg.schedEnd), days: muteDaysLabel() });
+  return tr("mute.statusOff");
 }
 
 // Recompute the effective state, push the bool to Rust when
@@ -408,7 +413,7 @@ function evaluateMute() {
 function paintMuteChrome(stateFlipped) {
   const btn = el("muteBtn");
   btn.classList.toggle("on", muteEff.on);
-  btn.title = muteEff.on ? "Mode Senyap — " + muteStatusText() : "Mode Senyap";
+  btn.title = muteEff.on ? tr("topbar.muteActive", { status: muteStatusText() }) : tr("topbar.mute");
   el("muteStatus").textContent = muteStatusText();
   // S9 (v0.17.2): the pill gets its own active variant, so the
   // state is visible at a glance instead of only in the text.
@@ -538,249 +543,858 @@ function loadGroups() {
 loadGroups();
 
 // ------------------------------------------------------------------
-// Split view (v0.9.0): two services side by side — the main
-// (left) pane, which the sidebar / reload / bell keep
-// controlling exactly as before, and a companion (right) pane.
-// v0.9.1 adds the companion header strip (name + Ganti /
-// Tutup) over the right pane and replace-picking: Ganti
-// re-opens the picker there while Rust parks the companion.
-// Rust owns the native layout (bounds, the double gate, the
-// cursor-polled divider drag); this side owns the choices: the
-// ratio and the companion id are persisted here (localStorage +
-// config.json mirror), and the mode itself is restored at
-// startup only when the gate passes at that moment.
-//
-// The geometry constants mirror the Rust layout (DIVIDER_W /
-// MIN_PANE_W in lib.rs) so the divider strip and the companion
-// picker land exactly on the boundary Rust computes.
+// Multi-pane Split View (2, 3, and 4 panes + external Windows app dock)
+// Geometry constants mirror lib.rs (DIVIDER_W / MIN_PANE_W / MIN_PANE_W3 / MIN_PANE_H).
 const SPLIT_DIVIDER_W = 6;
-const SPLIT_MIN_PANE = 400;
+const SPLIT_MIN_PANE = 220;
+const SPLIT_MIN_PANE3 = 180;
+const SPLIT_MIN_PANE_H = 140;
+const SPLIT_STRIP_H = 32;
+const SPLIT_LAYOUTS = ["2-col", "3-col", "3-grid", "4-grid"];
+
 let splitOn = false;
 let splitGateOk = false;
+let splitLayout = "2-col";
 let splitRatio = 0.5;
-let companionId = null;
-// Replace-picking (v0.9.1): true while the picker is open in
-// the right pane to CHANGE an existing companion. The current
-// companion stays chosen (and persisted) the whole time; Rust
-// parks its webview behind the picker (split_set_picking), so
-// Batal / Esc brings the exact same view back, and picking
-// another service simply replaces it.
-let splitPicking = false;
-// What the companion header strip last painted (companion id
-// + name), so layoutSplitChrome only rebuilds its icon when
-// the companion actually changed; render() clears it so
-// renames and icon edits repaint too.
-let barRenderedKey = null;
+let splitRatio2 = 0.5;
+let splitVRatio = 0.5;
+// Companion slots for panes 1, 2, 3 (array indices 0, 1, 2).
+// Each slot is null | { kind: "service", id } | { kind: "external", hwnd, title, process }.
+let splitSlots = [null, null, null];
+let splitPicking = [false, false, false];
+let splitPickerTabs = ["services", "services", "services"];
+let extWindowsCache = [];
+let extWindowsLoading = false;
+let appElevated = false;
+let focusedServiceId = null;
+const splitSlotRenderKeys = [null, null, null];
+const splitSlotEls = [];
+
+function normalizeSplitLayout(v) {
+  return SPLIT_LAYOUTS.includes(v) ? v : "2-col";
+}
+function splitPaneCount(layout) {
+  if (layout === "3-col" || layout === "3-grid") return 3;
+  if (layout === "4-grid") return 4;
+  return 2;
+}
+function findServiceSlot(serviceId) {
+  const count = splitPaneCount(splitLayout);
+  for (let i = 0; i < count - 1; i++) {
+    const sl = splitSlots[i];
+    if (sl && sl.kind === "service" && sl.id === serviceId) return i + 1;
+  }
+  return 0;
+}
+function isServiceInAnyVisibleSlot(serviceId) {
+  return findServiceSlot(serviceId) > 0;
+}
 function reloadSplitPrefs() {
+  splitLayout = normalizeSplitLayout(localStorage.getItem("sodium.splitLayout") || "2-col");
   const r = parseFloat(localStorage.getItem("sodium.splitRatio") || "0.5");
-  splitRatio = Number.isFinite(r) && r > 0 && r < 1 ? r : 0.5;
-  companionId = localStorage.getItem("sodium.splitCompanion") || null;
+  splitRatio = Number.isFinite(r) && r > 0.05 && r < 0.95 ? r : 0.5;
+  const r2 = parseFloat(localStorage.getItem("sodium.splitRatio2") || "0.5");
+  splitRatio2 = Number.isFinite(r2) && r2 > 0.05 && r2 < 0.95 ? r2 : 0.5;
+  const rv = parseFloat(localStorage.getItem("sodium.splitVRatio") || "0.5");
+  splitVRatio = Number.isFinite(rv) && rv > 0.05 && rv < 0.95 ? rv : 0.5;
+  let loaded = [null, null, null];
+  try {
+    const arr = JSON.parse(localStorage.getItem("sodium.splitSlots") || "null");
+    if (Array.isArray(arr)) {
+      for (let i = 0; i < 3; i++) {
+        if (typeof arr[i] === "string" && arr[i]) loaded[i] = { kind: "service", id: arr[i] };
+      }
+    } else {
+      const legacy = localStorage.getItem("sodium.splitCompanion");
+      if (legacy) loaded[0] = { kind: "service", id: legacy };
+    }
+  } catch {
+    const legacy = localStorage.getItem("sodium.splitCompanion");
+    if (legacy) loaded[0] = { kind: "service", id: legacy };
+  }
+  // Preserve live external window slots if they are currently active in memory.
+  for (let i = 0; i < 3; i++) {
+    if (splitSlots[i] && splitSlots[i].kind === "external") continue;
+    splitSlots[i] = loaded[i];
+  }
 }
 reloadSplitPrefs();
+
 function saveSplitPrefs() {
+  localStorage.setItem("sodium.splitLayout", splitLayout);
   localStorage.setItem("sodium.splitRatio", String(splitRatio));
-  if (companionId) localStorage.setItem("sodium.splitCompanion", companionId);
+  localStorage.setItem("sodium.splitRatio2", String(splitRatio2));
+  localStorage.setItem("sodium.splitVRatio", String(splitVRatio));
+  // Only persist service ids (external HWNDs are live OS handles for this session only).
+  const persisted = splitSlots.map(sl => (sl && sl.kind === "service" ? sl.id : null));
+  localStorage.setItem("sodium.splitSlots", JSON.stringify(persisted));
+  if (persisted[0]) localStorage.setItem("sodium.splitCompanion", persisted[0]);
   else localStorage.removeItem("sodium.splitCompanion");
-  // The mode itself is persisted too (v0.15.1): before this,
-  // only the ratio and the companion CHOICE were stored, and
-  // boot restore treated a stored choice as "split was on" —
-  // so split always came back at startup even when the user
-  // had explicitly turned it off before quitting. Only the
-  // user-driven paths (enterSplit / exitSplit) write this
-  // flag; a gate collapse mirrors splitOn in memory but must
-  // not rewrite the stored preference.
   localStorage.setItem("sodium.splitOn", splitOn ? "1" : "0");
   scheduleConfigSave();
 }
-// The main pane's width in logical px for the current window,
-// clamped exactly like the Rust layout clamps it.
-function splitMainW() {
-  const avail = Math.max(0, window.innerWidth - 76 - SPLIT_DIVIDER_W);
-  if (avail <= 0) return 0;
+
+function clampRatioW(ratio, cw) {
+  const avail = Math.max(0, cw - SPLIT_DIVIDER_W);
+  if (avail <= 0) return 0.5;
   const minMain = Math.min(SPLIT_MIN_PANE, avail / 2);
-  return Math.min(Math.max(avail * splitRatio, minMain), avail - minMain);
+  return Math.min(Math.max(avail * ratio, minMain), avail - minMain) / avail;
 }
+function clampRatioH(vratio, ch) {
+  const avail = Math.max(0, ch - SPLIT_DIVIDER_W);
+  if (avail <= 0) return 0.5;
+  const minH = Math.min(SPLIT_MIN_PANE_H, avail / 2);
+  return Math.min(Math.max(avail * vratio, minH), avail - minH) / avail;
+}
+
+function computePaneRects() {
+  const cx = 76, cy = 44;
+  const cw = Math.max(0, window.innerWidth - 76);
+  const ch = Math.max(0, window.innerHeight - 44);
+  if (splitLayout === "3-col") {
+    const avail = Math.max(0, cw - 2 * SPLIT_DIVIDER_W);
+    const min3 = Math.min(SPLIT_MIN_PANE3, avail / 3);
+    const w0 = Math.min(Math.max(avail * splitRatio, min3), Math.max(min3, avail - 2 * min3));
+    const rem = Math.max(0, avail - w0);
+    const min2 = Math.min(SPLIT_MIN_PANE3, rem / 2);
+    const w1 = Math.min(Math.max(rem * splitRatio2, min2), Math.max(min2, rem - min2));
+    const w2 = Math.max(0, rem - w1);
+    return [
+      { x: cx, y: cy, w: w0, h: ch },
+      { x: cx + w0 + SPLIT_DIVIDER_W, y: cy, w: w1, h: ch },
+      { x: cx + w0 + SPLIT_DIVIDER_W + w1 + SPLIT_DIVIDER_W, y: cy, w: w2, h: ch },
+    ];
+  }
+  if (splitLayout === "3-grid") {
+    const availW = Math.max(0, cw - SPLIT_DIVIDER_W);
+    const w0 = availW * clampRatioW(splitRatio, cw);
+    const wr = Math.max(0, availW - w0);
+    const availH = Math.max(0, ch - SPLIT_DIVIDER_W);
+    const ht = availH * clampRatioH(splitVRatio, ch);
+    const hb = Math.max(0, availH - ht);
+    return [
+      { x: cx, y: cy, w: w0, h: ch },
+      { x: cx + w0 + SPLIT_DIVIDER_W, y: cy, w: wr, h: ht },
+      { x: cx + w0 + SPLIT_DIVIDER_W, y: cy + ht + SPLIT_DIVIDER_W, w: wr, h: hb },
+    ];
+  }
+  if (splitLayout === "4-grid") {
+    const availW = Math.max(0, cw - SPLIT_DIVIDER_W);
+    const wl = availW * clampRatioW(splitRatio, cw);
+    const wr = Math.max(0, availW - wl);
+    const availH = Math.max(0, ch - SPLIT_DIVIDER_W);
+    const ht = availH * clampRatioH(splitVRatio, ch);
+    const hb = Math.max(0, availH - ht);
+    return [
+      { x: cx, y: cy, w: wl, h: ht },
+      { x: cx + wl + SPLIT_DIVIDER_W, y: cy, w: wr, h: ht },
+      { x: cx, y: cy + ht + SPLIT_DIVIDER_W, w: wl, h: hb },
+      { x: cx + wl + SPLIT_DIVIDER_W, y: cy + ht + SPLIT_DIVIDER_W, w: wr, h: hb },
+    ];
+  }
+  const availW = Math.max(0, cw - SPLIT_DIVIDER_W);
+  const w0 = availW * clampRatioW(splitRatio, cw);
+  const w1 = Math.max(0, availW - w0);
+  return [
+    { x: cx, y: cy, w: w0, h: ch },
+    { x: cx + w0 + SPLIT_DIVIDER_W, y: cy, w: w1, h: ch },
+  ];
+}
+
+function ensureSplitOverlayEls() {
+  if (splitSlotEls.length === 3) return;
+  const host = el("splitOverlay");
+  if (!host) return;
+  for (let i = 0; i < 3; i++) {
+    const slotNum = i + 1;
+    const bar = document.createElement("div");
+    bar.className = "paneBar";
+    bar.hidden = true;
+    bar.addEventListener("pointerdown", (e) => {
+      if (e.target.closest("button")) return;
+      const sl = splitSlots[i];
+      if (sl && sl.kind === "service") {
+        focusedServiceId = sl.id;
+        showZoom();
+      }
+    });
+    const icon = document.createElement("span");
+    icon.className = "paneIcon";
+    const name = document.createElement("span");
+    name.className = "paneName";
+    const tag = document.createElement("span");
+    tag.className = "paneTag";
+    tag.hidden = true;
+    const zWrap = document.createElement("div");
+    zWrap.className = "paneZoom";
+    zWrap.hidden = true;
+    const zOut = document.createElement("button");
+    zOut.type = "button";
+    zOut.textContent = "−";
+    zOut.addEventListener("click", () => {
+      const sl = splitSlots[i];
+      if (!sl || sl.kind !== "service") return;
+      focusedServiceId = sl.id;
+      const zi = zoomIdxFor(sl.id);
+      if (zi > 0) setZoomIdx(zi - 1, sl.id);
+      else showZoom();
+    });
+    const zLbl = document.createElement("button");
+    zLbl.type = "button";
+    zLbl.className = "paneZoomLbl";
+    zLbl.textContent = "100%";
+    zLbl.addEventListener("click", () => {
+      const sl = splitSlots[i];
+      if (!sl || sl.kind !== "service") return;
+      focusedServiceId = sl.id;
+      setZoomIdx(ZOOM_STEPS.indexOf(1.0), sl.id);
+    });
+    const zIn = document.createElement("button");
+    zIn.type = "button";
+    zIn.textContent = "+";
+    zIn.addEventListener("click", () => {
+      const sl = splitSlots[i];
+      if (!sl || sl.kind !== "service") return;
+      focusedServiceId = sl.id;
+      const zi = zoomIdxFor(sl.id);
+      if (zi < ZOOM_STEPS.length - 1) setZoomIdx(zi + 1, sl.id);
+      else showZoom();
+    });
+    zWrap.append(zOut, zLbl, zIn);
+    const btns = document.createElement("div");
+    btns.className = "compBtns";
+    const focusBtn = document.createElement("button");
+    focusBtn.type = "button";
+    focusBtn.className = "compBtn";
+    focusBtn.hidden = true;
+    focusBtn.addEventListener("click", () => focusSlotWindow(slotNum));
+    const changeBtn = document.createElement("button");
+    changeBtn.type = "button";
+    changeBtn.className = "compBtn";
+    changeBtn.addEventListener("click", () => startReplacePick(slotNum));
+    const closeBtn = document.createElement("button");
+    closeBtn.type = "button";
+    closeBtn.className = "compBtn danger";
+    closeBtn.addEventListener("click", () => {
+      const sl = splitSlots[i];
+      if (sl && sl.kind === "external") detachSlotWindow(slotNum);
+      else clearSlot(slotNum);
+    });
+    btns.append(focusBtn, changeBtn, closeBtn);
+    bar.append(icon, name, tag, zWrap, btns);
+
+    const dockHost = document.createElement("div");
+    dockHost.className = "paneDockHost";
+    dockHost.hidden = true;
+    const dockText = document.createElement("div");
+    const dockBtns = document.createElement("div");
+    dockBtns.className = "compBtns";
+    const dockFocus = document.createElement("button");
+    dockFocus.type = "button";
+    dockFocus.className = "btnPrimary";
+    dockFocus.addEventListener("click", () => focusSlotWindow(slotNum));
+    const dockDetach = document.createElement("button");
+    dockDetach.type = "button";
+    dockDetach.className = "btnGhost";
+    dockDetach.addEventListener("click", () => detachSlotWindow(slotNum));
+    dockBtns.append(dockFocus, dockDetach);
+    dockHost.append(dockText, dockBtns);
+
+    const picker = document.createElement("div");
+    picker.className = "panePicker";
+    picker.hidden = true;
+    const pHead = document.createElement("div");
+    pHead.className = "panePickerHead";
+    const pTitle = document.createElement("h3");
+    const pExit = document.createElement("button");
+    pExit.type = "button";
+    pExit.className = "compBtn";
+    pExit.addEventListener("click", () => exitSplit());
+    pHead.append(pTitle, pExit);
+
+    const tabs = document.createElement("div");
+    tabs.className = "paneTabs";
+    const tabSvc = document.createElement("button");
+    tabSvc.type = "button";
+    tabSvc.className = "paneTab on";
+    tabSvc.addEventListener("click", () => {
+      splitPickerTabs[i] = "services";
+      renderSlotPicker(slotNum);
+    });
+    const tabApps = document.createElement("button");
+    tabApps.type = "button";
+    tabApps.className = "paneTab";
+    tabApps.addEventListener("click", async () => {
+      splitPickerTabs[i] = "apps";
+      renderSlotPicker(slotNum);
+      await refreshExtWindows();
+      renderSlotPicker(slotNum);
+    });
+    tabs.append(tabSvc, tabApps);
+
+    const pBody = document.createElement("div");
+    pBody.className = "panePickerBody";
+    const pFoot = document.createElement("div");
+    pFoot.className = "panePickerFoot";
+    pFoot.hidden = true;
+    const pCancel = document.createElement("button");
+    pCancel.type = "button";
+    pCancel.className = "btnGhost";
+    pCancel.addEventListener("click", () => cancelSplitPick(slotNum));
+    pFoot.appendChild(pCancel);
+
+    picker.append(pHead, tabs, pBody, pFoot);
+    host.append(dockHost, bar, picker);
+    splitSlotEls.push({
+      bar, icon, name, tag, zWrap, zOut, zLbl, zIn, focusBtn, changeBtn, closeBtn,
+      dockHost, dockText, dockFocus, dockDetach,
+      picker, pTitle, pExit, tabSvc, tabApps, pBody, pFoot, pCancel,
+    });
+  }
+}
+
 function refreshSplitBtn() {
   const btn = el("splitBtn");
+  const badge = el("splitCountBadge");
   btn.hidden = !splitGateOk;
   btn.classList.toggle("on", splitOn);
-  btn.setAttribute("aria-pressed", splitOn ? "true" : "false");
-  btn.title = splitOn ? "Matikan tampilan split" : "Tampilan split (dua layanan berdampingan)";
-}
-// Position the divider strip, the companion picker and the
-// companion header strip over the content area. Called on
-// every split state change and on window resize; cheap style
-// writes only, no layout reads.
-function layoutSplitChrome() {
-  const div = el("splitDivider");
-  const picker = el("splitPicker");
-  const bar = el("companionBar");
-  if (!splitOn) { div.hidden = true; picker.hidden = true; bar.hidden = true; return; }
-  const mainW = splitMainW();
-  div.hidden = false;
-  div.style.left = (76 + mainW) + "px";
-  const avail = Math.max(1, window.innerWidth - 76 - SPLIT_DIVIDER_W);
-  div.setAttribute("aria-valuenow", String(Math.round(mainW / avail * 100)));
-  const rightLeft = 76 + mainW + SPLIT_DIVIDER_W;
-  if (companionId && !splitPicking) {
-    // Companion on display: its header strip owns the top of
-    // the right pane (Rust shrinks the webview by the same
-    // 32px to make room), the picker hides.
-    picker.hidden = true;
-    bar.hidden = false;
-    bar.style.left = rightLeft + "px";
-    const s = services.find(x => x.id === companionId);
-    const key = companionId + "|" + (s ? s.name : "");
-    if (barRenderedKey !== key) { barRenderedKey = key; renderCompanionBar(); }
-  } else {
-    // No companion yet, or re-picking one: the picker fills
-    // the right pane and the strip hides. The Batal footer
-    // and the hint text only make sense in replace mode.
-    bar.hidden = true;
-    picker.hidden = false;
-    picker.style.left = rightLeft + "px";
-    el("splitPickerFoot").hidden = !splitPicking;
-    el("splitPickerHint").textContent = splitPicking
-      ? "Pilih layanan lain untuk mengganti pendamping di panel kanan. Batal (atau tombol Esc) menampilkan lagi pendamping yang sekarang."
-      : "Layanan ini tampil di panel kanan, berdampingan dengan layanan utama. Matikan tampilan split dari tombol split di bar atas untuk menutup pemilih ini.";
+  const cnt = splitPaneCount(splitLayout);
+  btn.title = splitOn ? tr("topbar.splitOff", { count: cnt }) : tr("topbar.splitOn");
+  if (badge) {
+    badge.hidden = !splitOn;
+    badge.textContent = String(cnt);
   }
 }
-// Paint the companion header strip: the companion service's
-// small icon and name (same icon-building pattern as the
-// picker tiles). Called by layoutSplitChrome only when the
-// companion or its name changed.
-function renderCompanionBar() {
-  const s = services.find(x => x.id === companionId);
-  const ic = el("companionIcon");
-  ic.innerHTML = "";
-  ic.style.background = "";
-  el("companionName").textContent = s ? s.name : "";
-  if (!s) return;
-  if (s.img) {
-    const im = document.createElement("img");
-    im.className = "svcImg"; im.src = s.img; im.alt = "";
-    const f = imgFilter(s); if (f) im.style.filter = f;
-    im.onerror = () => { im.replaceWith(iconVisual(s, 13)); if (s.color) ic.style.background = s.color; };
-    ic.appendChild(im);
+
+function paintSplitSlotBar(slotNum) {
+  const idx = slotNum - 1;
+  const ui = splitSlotEls[idx];
+  const sl = splitSlots[idx];
+  if (!ui || !sl) return;
+  ui.icon.innerHTML = "";
+  ui.icon.style.background = "";
+  ui.icon.classList.toggle("ext", sl.kind === "external");
+  ui.changeBtn.textContent = tr("split.change");
+  ui.changeBtn.setAttribute("aria-label", tr("split.changeAria"));
+  if (sl.kind === "external") {
+    ui.icon.innerHTML = '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18"/></svg>';
+    ui.name.textContent = sl.process ? sl.process + " — " + sl.title : sl.title;
+    ui.name.title = sl.title;
+    ui.tag.textContent = tr("split.extTag");
+    ui.tag.hidden = false;
+    ui.zWrap.hidden = true;
+    ui.focusBtn.hidden = false;
+    ui.focusBtn.textContent = tr("split.focusApp");
+    ui.focusBtn.setAttribute("aria-label", tr("split.focusAppAria"));
+    ui.closeBtn.textContent = tr("split.detachApp");
+    ui.closeBtn.setAttribute("aria-label", tr("split.detachAppAria"));
+    ui.dockText.textContent = tr("split.dockedHint", { name: sl.process || sl.title });
+    ui.dockFocus.textContent = tr("split.focusApp");
+    ui.dockDetach.textContent = tr("split.detachApp");
   } else {
-    if (s.color) ic.style.background = s.color;
-    ic.appendChild(iconVisual(s, 13));
-  }
-}
-function renderSplitPicker() {
-  const grid = el("splitGrid");
-  if (!grid) return;
-  grid.innerHTML = "";
-  for (const s of services) {
-    if (s.id === activeId || disabled.has(s.id)) continue;
-    const t = document.createElement("button");
-    t.type = "button";
-    t.className = "tile";
-    t.title = "Jadikan " + s.name + " pendamping di panel kanan";
-    const ic = document.createElement("span");
-    ic.className = "tileIcon";
-    if (s.img) {
-      const im = document.createElement("img");
-      im.className = "svcImg"; im.src = s.img; im.alt = "";
-      const f = imgFilter(s); if (f) im.style.filter = f;
-      im.onerror = () => { im.replaceWith(iconVisual(s, 28)); if (s.color) ic.style.background = s.color; };
-      ic.appendChild(im);
-    } else {
-      if (s.color) ic.style.background = s.color;
-      ic.appendChild(iconVisual(s, 28));
+    const s = services.find(x => x.id === sl.id);
+    ui.name.textContent = s ? s.name : "";
+    ui.name.title = s ? s.name : "";
+    ui.tag.hidden = true;
+    ui.zWrap.hidden = false;
+    ui.zOut.title = tr("topbar.zoomOut");
+    ui.zOut.setAttribute("aria-label", tr("topbar.zoomOutAria"));
+    ui.zLbl.title = tr("topbar.zoomReset");
+    ui.zLbl.setAttribute("aria-label", tr("topbar.zoomReset"));
+    ui.zLbl.textContent = Math.round(zoomFor(sl.id) * 100) + "%";
+    ui.zIn.title = tr("topbar.zoomIn");
+    ui.zIn.setAttribute("aria-label", tr("topbar.zoomInAria"));
+    ui.focusBtn.hidden = true;
+    ui.closeBtn.textContent = tr("split.clearSlot");
+    ui.closeBtn.setAttribute("aria-label", tr("split.closeAria"));
+    if (s) {
+      if (s.img) {
+        const im = document.createElement("img");
+        im.className = "svcImg"; im.src = s.img; im.alt = "";
+        const f = imgFilter(s); if (f) im.style.filter = f;
+        im.onerror = () => { im.replaceWith(iconVisual(s, 13)); if (s.color) ui.icon.style.background = s.color; };
+        ui.icon.appendChild(im);
+      } else {
+        if (s.color) ui.icon.style.background = s.color;
+        ui.icon.appendChild(iconVisual(s, 13));
+      }
     }
-    const nm = document.createElement("span");
-    nm.className = "tileName"; nm.textContent = s.name;
-    t.append(ic, nm);
-    t.addEventListener("click", () => {
-      // In replace mode, picking the service that already is
-      // the companion changes nothing: it is the Batal path.
-      if (splitPicking && s.id === companionId) { cancelSplitPick(); return; }
-      setCompanion(s);
-    });
-    grid.appendChild(t);
-  }
-  if (!grid.children.length) {
-    const d = document.createElement("div");
-    d.className = "pickerEmpty";
-    d.textContent = "Tidak ada layanan lain yang bisa jadi pendamping. Tambah layanan dulu lewat tombol + di sidebar.";
-    grid.appendChild(d);
   }
 }
-async function enterSplit(restoreCompanion = true) {
-  if (!activeId || !splitGateOk || splitOn) return;
+
+async function refreshExtWindows() {
+  if (extWindowsLoading) return;
+  extWindowsLoading = true;
+  try {
+    const [list, elev] = await Promise.all([
+      invoke("list_external_windows"),
+      invoke("is_app_elevated").catch(() => false),
+    ]);
+    extWindowsCache = Array.isArray(list) ? list : [];
+    appElevated = !!elev;
+  } catch {
+    extWindowsCache = [];
+  } finally {
+    extWindowsLoading = false;
+  }
+}
+
+async function relaunchAsAdmin() {
+  try {
+    await invoke("relaunch_as_admin");
+  } catch (err) {
+    showToast(String(err));
+  }
+}
+
+function renderSlotPicker(slotNum) {
+  ensureSplitOverlayEls();
+  const idx = slotNum - 1;
+  const ui = splitSlotEls[idx];
+  if (!ui) return;
+  const tab = splitPickerTabs[idx] || "services";
+  ui.pTitle.textContent = tr("split.slotTitle", { num: slotNum + 1 });
+  ui.pExit.textContent = tr("split.exitAll");
+  ui.tabSvc.textContent = tr("split.tabServices");
+  ui.tabApps.textContent = tr("split.tabApps");
+  ui.tabSvc.classList.toggle("on", tab === "services");
+  ui.tabApps.classList.toggle("on", tab === "apps");
+  ui.pCancel.textContent = tr("common.cancel");
+  ui.pFoot.hidden = !splitPicking[idx];
+  ui.pBody.innerHTML = "";
+
+  if (tab === "services") {
+    const grid = document.createElement("div");
+    grid.className = "pickerGrid";
+    const curSlot = splitSlots[idx];
+    const usedIds = new Set();
+    if (activeId) usedIds.add(activeId);
+    const cnt = splitPaneCount(splitLayout);
+    for (let j = 0; j < cnt - 1; j++) {
+      if (j !== idx && splitSlots[j] && splitSlots[j].kind === "service") usedIds.add(splitSlots[j].id);
+    }
+    for (const s of services) {
+      if (usedIds.has(s.id) || disabled.has(s.id)) continue;
+      const t = document.createElement("button");
+      t.type = "button";
+      t.className = "tile";
+      t.title = tr("split.makeCompanion", { name: s.name });
+      const ic = document.createElement("span");
+      ic.className = "tileIcon";
+      if (s.img) {
+        const im = document.createElement("img");
+        im.className = "svcImg"; im.src = s.img; im.alt = "";
+        const f = imgFilter(s); if (f) im.style.filter = f;
+        im.onerror = () => { im.replaceWith(iconVisual(s, 22)); if (s.color) ic.style.background = s.color; };
+        ic.appendChild(im);
+      } else {
+        if (s.color) ic.style.background = s.color;
+        ic.appendChild(iconVisual(s, 22));
+      }
+      const nm = document.createElement("span");
+      nm.className = "tileName"; nm.textContent = s.name;
+      t.append(ic, nm);
+      t.addEventListener("click", () => {
+        if (splitPicking[idx] && curSlot && curSlot.kind === "service" && curSlot.id === s.id) {
+          cancelSplitPick(slotNum);
+          return;
+        }
+        setSlotService(slotNum, s);
+      });
+      grid.appendChild(t);
+    }
+    if (!grid.children.length) {
+      const d = document.createElement("div");
+      d.className = "pickerEmpty";
+      d.textContent = tr("split.empty");
+      ui.pBody.appendChild(d);
+    } else {
+      ui.pBody.appendChild(grid);
+    }
+  } else {
+    const bar = document.createElement("div");
+    bar.className = "extToolbar";
+    const hint = document.createElement("p");
+    hint.className = "extNote";
+    hint.textContent = tr("split.appsHint");
+    const refBtn = document.createElement("button");
+    refBtn.type = "button";
+    refBtn.className = "btnGhost";
+    refBtn.textContent = tr("split.refreshApps");
+    refBtn.addEventListener("click", async () => {
+      await refreshExtWindows();
+      renderSlotPicker(slotNum);
+    });
+    bar.append(hint, refBtn);
+    ui.pBody.appendChild(bar);
+
+    const list = document.createElement("div");
+    list.className = "extAppList";
+    if (!extWindowsCache.length) {
+      const d = document.createElement("div");
+      d.className = "pickerEmpty";
+      d.textContent = tr("split.appsEmpty");
+      list.appendChild(d);
+    } else {
+      for (const w of extWindowsCache) {
+        const row = document.createElement("button");
+        row.type = "button";
+        row.className = "extAppRow";
+        const badge = document.createElement("span");
+        badge.className = "extAppBadge";
+        badge.textContent = (w.process || w.title || "?").slice(0, 2).toUpperCase();
+        const info = document.createElement("span");
+        info.className = "extAppInfo";
+        const tt = document.createElement("div");
+        tt.className = "extAppTitle";
+        tt.textContent = w.title;
+        const pr = document.createElement("div");
+        pr.className = "extAppProc";
+        const prText = document.createElement("span");
+        prText.textContent = w.process || ("PID " + w.pid);
+        pr.appendChild(prText);
+        if (w.elevated && !appElevated) {
+          const adm = document.createElement("span");
+          adm.className = "extAdminTag";
+          adm.textContent = tr("split.adminBadge");
+          pr.appendChild(adm);
+        }
+        info.append(tt, pr);
+        row.append(badge, info);
+        row.addEventListener("click", () => dockWindowToSlot(slotNum, w));
+        list.appendChild(row);
+      }
+    }
+    ui.pBody.appendChild(list);
+    const banner = document.createElement("div");
+    banner.className = appElevated ? "extAdminBanner ok" : "extAdminBanner";
+    const note = document.createElement("p");
+    note.textContent = appElevated ? tr("split.runningAsAdmin") : tr("split.adminNeededNote");
+    banner.appendChild(note);
+    if (!appElevated) {
+      const admBtn = document.createElement("button");
+      admBtn.type = "button";
+      admBtn.className = "btnPrimary";
+      admBtn.textContent = tr("split.runAsAdmin");
+      admBtn.addEventListener("click", () => relaunchAsAdmin());
+      banner.appendChild(admBtn);
+    }
+    ui.pBody.appendChild(banner);
+  }
+}
+
+function renderSplitPicker() {
+  if (!splitOn) return;
+  const cnt = splitPaneCount(splitLayout);
+  for (let i = 0; i < cnt - 1; i++) {
+    if (!splitSlots[i] || splitPicking[i]) renderSlotPicker(i + 1);
+  }
+}
+
+function layoutSplitChrome() {
+  ensureSplitOverlayEls();
+  const divV1 = el("splitDivV1");
+  const divV2 = el("splitDivV2");
+  const divH = el("splitDivH");
+  if (!splitOn) {
+    if (divV1) divV1.hidden = true;
+    if (divV2) divV2.hidden = true;
+    if (divH) divH.hidden = true;
+    for (const ui of splitSlotEls) {
+      ui.bar.hidden = true;
+      ui.dockHost.hidden = true;
+      ui.picker.hidden = true;
+    }
+    return;
+  }
+  const rects = computePaneRects();
+  const cnt = rects.length;
+  const ch = Math.max(0, window.innerHeight - 44);
+  const cw = Math.max(0, window.innerWidth - 76);
+
+  // Position dividers matching layout geometry
+  if (divV1) {
+    divV1.hidden = false;
+    divV1.style.left = (rects[0].x + rects[0].w) + "px";
+    divV1.style.top = "44px";
+    divV1.style.height = ch + "px";
+    divV1.setAttribute("aria-valuenow", String(Math.round(splitRatio * 100)));
+  }
+  if (divV2) {
+    if (splitLayout === "3-col") {
+      divV2.hidden = false;
+      divV2.style.left = (rects[1].x + rects[1].w) + "px";
+      divV2.style.top = "44px";
+      divV2.style.height = ch + "px";
+      divV2.setAttribute("aria-valuenow", String(Math.round(splitRatio2 * 100)));
+    } else {
+      divV2.hidden = true;
+    }
+  }
+  if (divH) {
+    if (splitLayout === "3-grid") {
+      divH.hidden = false;
+      divH.style.left = rects[1].x + "px";
+      divH.style.top = (rects[1].y + rects[1].h) + "px";
+      divH.style.width = rects[1].w + "px";
+      divH.setAttribute("aria-valuenow", String(Math.round(splitVRatio * 100)));
+    } else if (splitLayout === "4-grid") {
+      divH.hidden = false;
+      divH.style.left = "76px";
+      divH.style.top = (rects[0].y + rects[0].h) + "px";
+      divH.style.width = cw + "px";
+      divH.setAttribute("aria-valuenow", String(Math.round(splitVRatio * 100)));
+    } else {
+      divH.hidden = true;
+    }
+  }
+
+  for (let i = 0; i < 3; i++) {
+    const ui = splitSlotEls[i];
+    const paneIdx = i + 1;
+    if (paneIdx >= cnt) {
+      ui.bar.hidden = true;
+      ui.dockHost.hidden = true;
+      ui.picker.hidden = true;
+      continue;
+    }
+    const r = rects[paneIdx];
+    const sl = splitSlots[i];
+    if (sl && !splitPicking[i]) {
+      ui.picker.hidden = true;
+      ui.bar.hidden = false;
+      ui.bar.style.left = r.x + "px";
+      ui.bar.style.top = r.y + "px";
+      ui.bar.style.width = r.w + "px";
+      if (sl.kind === "external") {
+        ui.dockHost.hidden = false;
+        ui.dockHost.style.left = r.x + "px";
+        ui.dockHost.style.top = (r.y + SPLIT_STRIP_H) + "px";
+        ui.dockHost.style.width = r.w + "px";
+        ui.dockHost.style.height = Math.max(80, r.h - SPLIT_STRIP_H) + "px";
+      } else {
+        ui.dockHost.hidden = true;
+      }
+      const s = sl.kind === "service" ? services.find(x => x.id === sl.id) : null;
+      const key = sl.kind + "|" + (sl.kind === "service" ? (sl.id + "|" + (s ? s.name : "")) : (sl.hwnd + "|" + sl.title)) + "|" + lang;
+      if (splitSlotRenderKeys[i] !== key) {
+        splitSlotRenderKeys[i] = key;
+        paintSplitSlotBar(paneIdx);
+      }
+    } else {
+      ui.bar.hidden = true;
+      ui.dockHost.hidden = true;
+      ui.picker.hidden = false;
+      ui.picker.style.left = r.x + "px";
+      ui.picker.style.top = r.y + "px";
+      ui.picker.style.width = r.w + "px";
+      ui.picker.style.height = r.h + "px";
+      const pKey = "picker|" + paneIdx + "|" + splitPicking[i] + "|" + splitPickerTabs[i] + "|" + lang + "|" + services.length;
+      if (splitSlotRenderKeys[i] !== pKey) {
+        splitSlotRenderKeys[i] = pKey;
+        renderSlotPicker(paneIdx);
+      }
+    }
+  }
+  showZoom();
+}
+
+async function enterSplit(restoreSlots = true, layoutOpt) {
+  if (!activeId || !splitGateOk) return;
+  if (layoutOpt) splitLayout = normalizeSplitLayout(layoutOpt);
+  if (splitLayout === "3-col" && Math.abs(splitRatio - 0.5) < 0.001 && !splitOn) {
+    splitRatio = 1 / 3;
+  }
+  const alreadyOn = splitOn;
   splitOn = true;
-  splitPicking = false;
+  splitPicking = [false, false, false];
   saveSplitPrefs();
   refreshSplitBtn();
-  try { await invoke("split_enter", { ratio: splitRatio }); } catch { /* gate still rules in Rust */ }
-  if (restoreCompanion && companionId) {
-    const comp = services.find(s => s.id === companionId);
-    if (comp && comp.id !== activeId && !disabled.has(comp.id)) {
-      await setCompanion(comp);
+  try {
+    if (alreadyOn) {
+      await invoke("split_set_layout", { layout: splitLayout });
+      await invoke("split_set_ratios", { ratio: splitRatio, ratio2: splitRatio2, vratio: splitVRatio });
     } else {
-      companionId = null;
-      saveSplitPrefs();
+      await invoke("split_enter", { layout: splitLayout, ratio: splitRatio, ratio2: splitRatio2, vratio: splitVRatio });
+    }
+  } catch { /* gate rules in Rust */ }
+  const cnt = splitPaneCount(splitLayout);
+  if (restoreSlots) {
+    const used = new Set([activeId]);
+    for (let i = 0; i < cnt - 1; i++) {
+      const sl = splitSlots[i];
+      if (sl && sl.kind === "service") {
+        const svc = services.find(s => s.id === sl.id);
+        if (svc && !used.has(svc.id) && !disabled.has(svc.id)) {
+          used.add(svc.id);
+          await setSlotService(i + 1, svc);
+        } else {
+          splitSlots[i] = null;
+          saveSplitPrefs();
+        }
+      }
     }
   }
+  // Drop external slot refs outside new pane count (Rust already restored their rects).
+  for (let i = cnt - 1; i < 3; i++) {
+    if (splitSlots[i] && splitSlots[i].kind === "external") splitSlots[i] = null;
+  }
+  splitSlotRenderKeys.fill(null);
   layoutSplitChrome();
-  if (!companionId) renderSplitPicker();
+  renderSplitPicker();
 }
+
+async function setSplitLayout(layout) {
+  if (layout === "off") { await exitSplit(); return; }
+  if (!activeId) { showToast(tr("welcome.lastMissing")); return; }
+  if (!splitGateOk) { showToast(tr("split.unavailable")); return; }
+  const norm = normalizeSplitLayout(layout);
+  if (norm === "3-col" && splitLayout !== "3-col") {
+    splitRatio = 1 / 3;
+    splitRatio2 = 0.5;
+  } else if (norm !== "3-col" && splitLayout === "3-col") {
+    splitRatio = 0.5;
+  }
+  await enterSplit(true, norm);
+}
+
 async function exitSplit() {
   if (!splitOn) return;
   splitOn = false;
-  splitPicking = false;
+  splitPicking = [false, false, false];
+  focusedServiceId = activeId;
+  for (let i = 0; i < 3; i++) {
+    if (splitSlots[i] && splitSlots[i].kind === "external") splitSlots[i] = null;
+  }
   saveSplitPrefs();
   refreshSplitBtn();
   layoutSplitChrome();
+  showZoom();
   try { await invoke("split_exit"); } catch { /* nothing to undo */ }
 }
-// Pick a companion: its webview is created through the same
-// path as a normal switch (own zoom pushed first, profile and
-// permission handlers from Rust's create path), so the
-// first-open permission ask (v0.8.8) fires for it too.
-async function setCompanion(s) {
-  // A choice ends any replace pick in progress (Rust's
-  // split_set_companion resets its picking flag too): the old
-  // companion is hidden by the layout, never closed, and the
-  // new one takes the right pane under its header strip.
-  splitPicking = false;
-  companionId = s.id;
+
+async function setSlotService(slotNum, s) {
+  const idx = slotNum - 1;
+  splitPicking[idx] = false;
+  // Remove if service was already in another companion slot
+  for (let j = 0; j < 3; j++) {
+    if (j !== idx && splitSlots[j] && splitSlots[j].kind === "service" && splitSlots[j].id === s.id) {
+      splitSlots[j] = null;
+      splitSlotRenderKeys[j] = null;
+    }
+  }
+  splitSlots[idx] = { kind: "service", id: s.id };
+  splitSlotRenderKeys[idx] = null;
+  focusedServiceId = s.id;
   saveSplitPrefs();
   try {
     await invoke("set_service_zoom", { id: s.id, scale: zoomFor(s.id) });
-    await invoke("split_set_companion", { id: s.id, url: s.url });
-  } catch { /* pane stays empty; the picker remains available */ }
+    await invoke("split_set_slot_service", { slot: slotNum, id: s.id, url: s.url });
+  } catch { /* pane stays empty; picker remains available */ }
   layoutSplitChrome();
+  showZoom();
   if (!s.permAsked) openPermDialog(s);
 }
-async function clearCompanion() {
-  splitPicking = false;
-  companionId = null;
+
+async function dockWindowToSlot(slotNum, win) {
+  const idx = slotNum - 1;
+  try {
+    await invoke("split_dock_window", {
+      slot: slotNum,
+      hwnd: win.hwnd,
+      title: win.title,
+      process: win.process || "",
+    });
+    for (let j = 0; j < 3; j++) {
+      if (j !== idx && splitSlots[j] && splitSlots[j].kind === "external" && splitSlots[j].hwnd === win.hwnd) {
+        splitSlots[j] = null;
+        splitSlotRenderKeys[j] = null;
+      }
+    }
+    splitPicking[idx] = false;
+    splitSlots[idx] = { kind: "external", hwnd: win.hwnd, title: win.title, process: win.process || "" };
+    splitSlotRenderKeys[idx] = null;
+    layoutSplitChrome();
+  } catch (err) {
+    const raw = String(err || "");
+    const isAccessDenied = raw.startsWith("ACCESS_DENIED|");
+    const cleanMsg = isAccessDenied ? raw.slice("ACCESS_DENIED|".length) : raw;
+    showToast(tr("split.dockFailed", { err: cleanMsg }));
+    if (isAccessDenied) {
+      await refreshExtWindows();
+      renderSlotPicker(slotNum);
+    }
+  }
+}
+
+async function clearSlot(slotNum) {
+  const idx = slotNum - 1;
+  const prev = splitSlots[idx];
+  splitPicking[idx] = false;
+  splitSlots[idx] = null;
+  splitSlotRenderKeys[idx] = null;
+  if (prev && prev.kind === "service" && focusedServiceId === prev.id) focusedServiceId = activeId;
   saveSplitPrefs();
-  try { await invoke("split_set_companion", { id: null, url: null }); } catch { /* already gone */ }
+  try { await invoke("split_set_slot_service", { slot: slotNum, id: null, url: null }); } catch {}
   layoutSplitChrome();
-  if (splitOn) renderSplitPicker();
+  showZoom();
+  if (splitOn) renderSlotPicker(slotNum);
 }
-// "Ganti" on the companion header strip (v0.9.1): re-open the
-// picker in the right pane to choose a different companion.
-// The current companion is PARKED by Rust (split_set_picking),
-// never closed, so cancelling brings the exact same view
-// back; choosing another service replaces it via setCompanion.
-async function startReplacePick() {
-  if (!splitOn || !companionId || splitPicking) return;
-  splitPicking = true;
-  renderSplitPicker();
+
+async function detachSlotWindow(slotNum) {
+  const idx = slotNum - 1;
+  splitPicking[idx] = false;
+  splitSlots[idx] = null;
+  splitSlotRenderKeys[idx] = null;
+  try { await invoke("split_detach_window", { slot: slotNum }); } catch {}
   layoutSplitChrome();
-  try { await invoke("split_set_picking", { picking: true }); } catch { /* companion stays shown */ }
+  if (splitOn) renderSlotPicker(slotNum);
 }
-// Batal / Esc in replace mode: close the picker and show the
-// same companion again under its strip.
-async function cancelSplitPick() {
-  if (!splitPicking) return;
-  splitPicking = false;
+
+function focusSlotWindow(slotNum) {
+  invoke("split_focus_window", { slot: slotNum }).catch(() => {});
+}
+
+async function startReplacePick(slotNum) {
+  const idx = slotNum - 1;
+  if (!splitOn || !splitSlots[idx] || splitPicking[idx]) return;
+  splitPicking[idx] = true;
+  splitSlotRenderKeys[idx] = null;
+  renderSlotPicker(slotNum);
   layoutSplitChrome();
-  try { await invoke("split_set_picking", { picking: false }); } catch { /* already restored */ }
+  try { await invoke("split_set_picking", { slot: slotNum, picking: true }); } catch {}
+  if (splitPickerTabs[idx] === "apps") {
+    await refreshExtWindows();
+    if (splitPicking[idx]) renderSlotPicker(slotNum);
+  }
+}
+
+async function cancelSplitPick(slotNum) {
+  if (slotNum !== undefined) {
+    const idx = slotNum - 1;
+    if (!splitPicking[idx]) return;
+    splitPicking[idx] = false;
+    splitSlotRenderKeys[idx] = null;
+    layoutSplitChrome();
+    try { await invoke("split_set_picking", { slot: slotNum, picking: false }); } catch {}
+    return;
+  }
+  for (let i = 0; i < 3; i++) {
+    if (splitPicking[i]) await cancelSplitPick(i + 1);
+  }
+}
+
+async function openServiceInSplit(s) {
+  if (!activeId) { switchTo(s); return; }
+  if (!splitOn) await enterSplit(false, splitLayout);
+  if (!splitOn) { showToast(tr("split.unavailable")); return; }
+  if (isServiceInAnyVisibleSlot(s.id)) return;
+  const cnt = splitPaneCount(splitLayout);
+  let targetSlot = 1;
+  for (let i = 0; i < cnt - 1; i++) {
+    if (!splitSlots[i]) { targetSlot = i + 1; break; }
+  }
+  await setSlotService(targetSlot, s);
 }
 
 // Top-bar bell (v0.8.5): a second door to the same per-service
@@ -791,7 +1405,6 @@ async function cancelSplitPick() {
 // choices. refreshNotifBtn() runs at the end of every render(),
 // which covers service switches, edit-dialog saves, deletion /
 // disabling of the active service, config import and startup.
-const NOTIF_LABELS = { allow: "Diizinkan", default: "Ikuti bawaan", deny: "Ditolak" };
 function bellSvg(mode) {
   const slash = mode === "deny" ? '<path d="M4.5 4.5l15 15"/>' : "";
   return '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16v-5a6 6 0 1 1 12 0v5l1.5 3h-15L6 16z"/><path d="M10.3 21a1.9 1.9 0 0 0 3.4 0"/>' + slash + "</svg>";
@@ -804,7 +1417,7 @@ function refreshNotifBtn() {
   btn.hidden = false;
   btn.innerHTML = bellSvg(mode);
   btn.classList.toggle("notifDim", mode === "default");
-  btn.title = "Notifikasi: " + NOTIF_LABELS[mode] + " — klik untuk mengubah";
+  btn.title = tr("topbar.notifTitle", { mode: notifLabel(mode) });
 }
 
 // One-time migrations for services stored by older versions: adopt
@@ -851,6 +1464,7 @@ const quickPanel = el("quickPanel");
 const groupPanel = el("groupPanel");
 const notifMenu = el("notifMenu");
 const muteMenu = el("muteMenu");
+const splitMenu = el("splitMenu");
 const permPanel = el("permPanel");
 const groupNamePanel = el("groupNamePanel");
 // The Kelola group context menu is NOT in allPanels on purpose:
@@ -858,7 +1472,7 @@ const groupNamePanel = el("groupNamePanel");
 // hidden by hand (see openGroupMenu), so the panel machinery
 // never tears Kelola down underneath it.
 const groupMenu = el("groupMenu");
-const allPanels = [pickerPanel, ctxPanel, editPanel, confirmPanel, settingsPanel, dlPanel, inboxPanel, updatePanel, quickPanel, groupPanel, notifMenu, muteMenu, permPanel, groupNamePanel];
+const allPanels = [pickerPanel, ctxPanel, editPanel, confirmPanel, settingsPanel, dlPanel, inboxPanel, updatePanel, quickPanel, groupPanel, notifMenu, muteMenu, splitMenu, permPanel, groupNamePanel];
 let ctxService = null;
 
 let lastFocus = null;
@@ -889,6 +1503,7 @@ async function openPanel(panel) {
   // R32: every panel just hid, so both top-bar menus are closed.
   el("muteBtn").setAttribute("aria-expanded", "false");
   el("notifBtn").setAttribute("aria-expanded", "false");
+  el("splitBtn").setAttribute("aria-expanded", "false");
   // Only the modal popups (picker / Kelola / right-click menu,
   // class "picker") get the dimmed backdrop.
   el("scrim").hidden = !panel.classList.contains("picker");
@@ -927,6 +1542,7 @@ async function closePanels() {
   // click, toggle-off).
   el("muteBtn").setAttribute("aria-expanded", "false");
   el("notifBtn").setAttribute("aria-expanded", "false");
+  el("splitBtn").setAttribute("aria-expanded", "false");
   const open = allPanels.filter(p => !p.hidden);
   const seq = ++panelSeq;
   if (open.length) {
@@ -1023,7 +1639,7 @@ function processIconFile(file) {
     reader.onload = () => {
       const dataUrl = reader.result;
       if (isIco) {
-        if (dataUrl.length > 700 * 1024) return reject(new Error("File .ico kegedean (maks ~500 KB)."));
+        if (dataUrl.length > 700 * 1024) return reject(new Error(tr("edit.icoTooLarge")));
         return resolve(dataUrl);
       }
       const img = new Image();
@@ -1035,10 +1651,10 @@ function processIconFile(file) {
         ctx.drawImage(img, (img.width - side) / 2, (img.height - side) / 2, side, side, 0, 0, 96, 96);
         resolve(c.toDataURL("image/png"));
       };
-      img.onerror = () => reject(new Error("Gambar nggak bisa dibaca."));
+      img.onerror = () => reject(new Error(tr("edit.imgUnreadable")));
       img.src = dataUrl;
     };
-    reader.onerror = () => reject(new Error("File nggak bisa dibaca."));
+    reader.onerror = () => reject(new Error(tr("edit.fileUnreadable")));
     reader.readAsDataURL(file);
   });
 }
@@ -1099,8 +1715,8 @@ function isYouTubeService(s) {
 async function openCtx(s) {
   ctxService = s;
   el("ctxTitle").textContent = s.name;
-  el("ctxPin").textContent = pinned.has(s.id) ? "Unpin" : "Pin (tetap hidup buat notif)";
-  el("ctxDisable").textContent = disabled.has(s.id) ? "Aktifkan lagi" : "Nonaktifkan (matikan total sementara)";
+  el("ctxPin").textContent = pinned.has(s.id) ? tr("ctx.unpin") : tr("ctx.pin");
+  el("ctxDisable").textContent = disabled.has(s.id) ? tr("ctx.enable") : tr("ctx.disable");
   // "Buka di panel kanan" only makes sense for a service that
   // can actually open and is not already one of the two panes,
   // and only while the split gate passes (the button that
@@ -1109,7 +1725,7 @@ async function openCtx(s) {
   // current companion (v0.9.1) — the click handler below goes
   // through setCompanion, which swaps the right pane without
   // closing the old companion's webview.
-  el("ctxSplit").hidden = !splitGateOk || disabled.has(s.id) || s.id === activeId || (splitOn && s.id === companionId);
+  el("ctxSplit").hidden = !splitGateOk || disabled.has(s.id) || s.id === activeId || (splitOn && isServiceInAnyVisibleSlot(s.id));
   el("ctxAdblock").hidden = !isYouTubeService(s);
   await openPanel(ctxPanel);
   el("ctxPin").focus();
@@ -1173,7 +1789,7 @@ function render() {
       sep.className = "svcSep";
       if (g) {
         sep.dataset.group = g;
-        sep.title = "Kelompok " + g;
+        sep.title = tr("svc.groupTitle", { name: g });
         sep.setAttribute("aria-label", sep.title);
         sep.addEventListener("contextmenu", (e) => {
           e.preventDefault();
@@ -1197,7 +1813,7 @@ function render() {
     const b = document.createElement("button");
     b.className = "svc" + (s.id === activeId ? " active" : "") + (disabled.has(s.id) ? " disabled" : "");
     b.dataset.svc = s.id;
-    b.title = s.name + (pinned.has(s.id) ? " (pinned - tetap hidup)" : "") + (disabled.has(s.id) ? " (nonaktif, klik untuk mengaktifkan lagi)" : "");
+    b.title = s.name + (pinned.has(s.id) ? tr("svc.pinnedSuffix") : "") + (disabled.has(s.id) ? tr("svc.disabledSuffix") : "");
     b.setAttribute("aria-label", b.title);
     if (s.img) {
       const im = document.createElement("img");
@@ -1261,11 +1877,7 @@ function render() {
   positionPill(false);
   refreshNotifBtn();
   refreshSplitBtn();
-  if (splitOn && !companionId) renderSplitPicker();
-  // Force the companion strip to repaint below: a rename or
-  // icon edit must reach it even though the companion id did
-  // not change.
-  barRenderedKey = null;
+  splitSlotRenderKeys.fill(null);
   layoutSplitChrome();
   updateSvcFades();
 }
@@ -1345,13 +1957,16 @@ async function switchTo(s) {
   // the companion. Both webviews already exist, so this goes
   // through split_swap, never switch_service (which would park
   // the old main and collapse the pair onto one service).
-  if (splitOn && companionId && activeId && s.id === companionId && s.id !== activeId) {
+  const swapSlot = splitOn && activeId && s.id !== activeId ? findServiceSlot(s.id) : 0;
+  if (swapSlot > 0) {
     const prevMainId = activeId;
-    try { await invoke("split_swap"); } catch { return; }
-    splitPicking = false;
-    companionId = prevMainId;
+    try { await invoke("split_swap_slot", { slot: swapSlot }); } catch { return; }
+    splitPicking[swapSlot - 1] = false;
+    splitSlots[swapSlot - 1] = { kind: "service", id: prevMainId };
+    splitSlotRenderKeys[swapSlot - 1] = null;
     saveSplitPrefs();
     activeId = s.id;
+    focusedServiceId = s.id;
     localStorage.setItem("sodium.lastActive", s.id); scheduleConfigSave();
     noteRecentUse(s.id);
     el("activeName").textContent = s.name;
@@ -1360,7 +1975,7 @@ async function switchTo(s) {
     showZoom();
     return;
   }
-  activeId = s.id; render();
+  activeId = s.id; focusedServiceId = s.id; render();
   scrollActiveTileIntoView(); positionPill(true);
   localStorage.setItem("sodium.lastActive", s.id); scheduleConfigSave();
   noteRecentUse(s.id);
@@ -1376,12 +1991,12 @@ async function switchTo(s) {
     const alive = await invoke("alive_services");
     el("ramNote").textContent = "";
     el("ramNote").classList.remove("error");
-    console.log("Sodium alive webviews:", alive);
+    console.log("Ludiem alive webviews:", alive);
     openedOk = true;
   } catch (err) {
     if (mySwitch === switchSeq) {
       el("welcome").style.display = "";
-      el("ramNote").textContent = "Gagal membuka " + s.name + ": " + err;
+      el("ramNote").textContent = tr("welcome.openFail", { name: s.name, err });
       el("ramNote").classList.add("error");
     }
   }
@@ -1442,7 +2057,7 @@ function renderPicker() {
     const t = document.createElement("button");
     t.type = "button";
     t.className = "tile";
-    t.title = "Klik untuk menambah " + cat.name;
+    t.title = tr("picker.clickToAdd", { name: cat.name });
     const ic = document.createElement("span");
     ic.className = "tileIcon"; ic.style.background = cat.color;
     ic.appendChild(iconVisual({ brand: cat.slug, glyph: cat.glyph, icon: cat.name.slice(0, 2), name: cat.name, iconColor: "#ffffff" }, 28));
@@ -1464,14 +2079,14 @@ function renderPicker() {
       badge.hidden = false;
       // S16 (v0.17.2): say what was added — the panel stays
       // open for adding more, but the click is no longer silent.
-      showToast(catalogAddedName(cat.name, n) + " ditambahkan.");
+      showToast(tr("picker.addedToast", { name: catalogAddedName(cat.name, n) }));
     });
     grid.appendChild(t);
   }
   if (!grid.children.length) {
     const d = document.createElement("div");
     d.className = "pickerEmpty";
-    d.textContent = "Tidak ada layanan yang cocok dengan \"" + searchInput.value.trim() + "\". Coba kata lain, atau tambah lewat form custom URL di bawah.";
+    d.textContent = tr("picker.noMatch", { q: searchInput.value.trim() });
     grid.appendChild(d);
   }
 }
@@ -1480,7 +2095,7 @@ function markOnboarded() { localStorage.setItem("sodium.onboarded", "1"); schedu
 
 async function openPicker() {
   searchInput.value = "";
-  el("pickerSkip").textContent = localStorage.getItem("sodium.onboarded") ? "Tutup" : "Lewati";
+  el("pickerSkip").textContent = localStorage.getItem("sodium.onboarded") ? tr("picker.close") : tr("picker.skip");
   renderPicker();
   await openPanel(pickerPanel);
   searchInput.focus();
@@ -1497,14 +2112,7 @@ el("ctxSplit").addEventListener("click", async () => {
   if (!ctxService) return;
   const s = ctxService;
   await closePanels();
-  // With no main service yet there is nothing to accompany:
-  // the service simply becomes the main one.
-  if (!activeId) { switchTo(s); return; }
-  if (!splitOn) await enterSplit(false);
-  // R36: the gate can still fail between menu and click — say
-  // so instead of returning to the service without a word.
-  if (!splitOn) { showToast("Tampilan split tidak tersedia di ukuran jendela ini."); return; } // the gate failed between menu and click
-  if (companionId !== s.id) await setCompanion(s);
+  await openServiceInSplit(s);
 });
 el("ctxDisable").addEventListener("click", async () => {
   if (!ctxService) return;
@@ -1539,7 +2147,7 @@ function paintCustomGlyphs() {
     const b = document.createElement("button");
     b.type = "button";
     b.className = "glyphBtn" + (key === customGlyph ? " sel" : "");
-    b.title = GLYPH_LABELS[key] || key;
+    b.title = glyphLabel(key);
     b.setAttribute("aria-label", b.title);
     b.innerHTML = glyphSvg(key, 20, "currentColor");
     b.addEventListener("click", () => {
@@ -1582,8 +2190,8 @@ el("customAdd").addEventListener("click", async () => {
   // Empty name/URL used to stop silently; say what is missing,
   // inline, and focus the first invalid field.
   const cerr = el("customErr");
-  if (!name) { cerr.textContent = "Nama layanan wajib diisi."; cerr.hidden = false; el("cName").focus(); return; }
-  if (!rawUrl) { cerr.textContent = "URL layanan wajib diisi."; cerr.hidden = false; el("cUrl").focus(); return; }
+  if (!name) { cerr.textContent = tr("valid.nameRequired"); cerr.hidden = false; el("cName").focus(); return; }
+  if (!rawUrl) { cerr.textContent = tr("valid.urlRequired"); cerr.hidden = false; el("cUrl").focus(); return; }
   const checked = validateServiceUrl(rawUrl);
   if (!checked.ok) { cerr.textContent = checked.error; cerr.hidden = false; el("cUrl").focus(); return; }
   cerr.hidden = true;
@@ -1593,9 +2201,9 @@ el("customAdd").addEventListener("click", async () => {
     // Same URL, new service: usually a second account (fine),
     // sometimes a typo (not fine) — ask once, then proceed.
     openConfirm({
-      title: "URL sudah dipakai",
-      body: "URL ini sudah dipakai layanan \"" + dup.name + "\". Tambah sebagai layanan baru?",
-      okLabel: "Tetap tambah",
+      title: tr("dupUrl.title"),
+      body: tr("dupUrl.addBody", { name: dup.name }),
+      okLabel: tr("dupUrl.addOk"),
       returnTo: pickerPanel,
       onOk: async () => { await addCustomService(name, url); },
     });
@@ -1687,14 +2295,15 @@ async function setServiceDisabled(s, off) {
     // empties its slot (the picker returns if split is still
     // on); disabling the main service collapses split entirely
     // (the companion is parked by split_exit, never closed).
-    if (splitOn && companionId === id) await clearCompanion();
+    const disSlot = splitOn ? findServiceSlot(id) : 0;
+    if (disSlot > 0) await clearSlot(disSlot);
     else if (splitOn && activeId === id) await exitSplit();
     disabled.add(id);
     await invoke("close_webview", { id });
     if (activeId === id) {
       activeId = null;
       if (localStorage.getItem("sodium.lastActive") === id) localStorage.removeItem("sodium.lastActive"); scheduleConfigSave();
-      el("activeName").textContent = "Sodium";
+      el("activeName").textContent = "Ludiem";
       el("welcome").style.display = "";
       showZoom();
     }
@@ -1737,7 +2346,8 @@ function duplicateService(srcSvc) {
 async function deleteService(id) {
   // Same split edge cases as disabling: a deleted companion
   // empties the slot; a deleted main service collapses split.
-  if (splitOn && companionId === id) await clearCompanion();
+  const delSlot = splitOn ? findServiceSlot(id) : 0;
+  if (delSlot > 0) await clearSlot(delSlot);
   else if (splitOn && activeId === id) await exitSplit();
   services = services.filter(x => x.id !== id);
   store.save(services);
@@ -1745,7 +2355,7 @@ async function deleteService(id) {
   if (disabled.has(id)) { disabled.delete(id); store.saveDisabled(disabled); }
   if (activeId === id) {
     activeId = null;
-    el("activeName").textContent = "Sodium";
+    el("activeName").textContent = "Ludiem";
     el("welcome").style.display = "";
   }
   if (localStorage.getItem("sodium.lastActive") === id) localStorage.removeItem("sodium.lastActive"); scheduleConfigSave();
@@ -1859,7 +2469,7 @@ function paintEditWarn() {
   const nh = hostOf(el("editUrl").value.trim());
   warn.hidden = !(nh && oldHost && nh !== oldHost);
   if (!warn.hidden) {
-    warn.textContent = "Host berubah (" + oldHost + " → " + nh + "): webview layanan ditutup dan dibuka ulang pakai alamat baru. Sesi login lama tetap tersimpan di profil layanan ini.";
+    warn.textContent = tr("edit.hostChanged", { oldHost, newHost: nh });
   }
 }
 el("editUrl").addEventListener("input", paintEditWarn);
@@ -1881,7 +2491,7 @@ function paintSwatches(container, key) {
     b.setAttribute("aria-pressed", editDraft[key].toLowerCase() === c ? "true" : "false");
     b.style.background = c;
     b.title = c;
-    b.setAttribute("aria-label", "Warna " + c);
+    b.setAttribute("aria-label", tr("edit.colorAria", { color: c }));
     b.addEventListener("click", () => { editDraft[key] = c; paintEditIcon(); });
     container.appendChild(b);
   }
@@ -1895,7 +2505,7 @@ function paintGlyphGrid(container, selected, onPick) {
     b.className = "glyphBtn" + (key === selected ? " sel" : "");
     // R30: the selected glyph must be announced, not just tinted.
     b.setAttribute("aria-pressed", key === selected ? "true" : "false");
-    b.title = GLYPH_LABELS[key] || key;
+    b.title = glyphLabel(key);
     b.setAttribute("aria-label", b.title);
     b.innerHTML = glyphSvg(key, 20, "currentColor");
     b.addEventListener("click", () => onPick(key));
@@ -2051,8 +2661,8 @@ el("editSave").addEventListener("click", async () => {
   // Empty name/URL used to stop silently; say what is missing,
   // inline, and focus the first invalid field.
   const eerr = el("editErr");
-  if (!name) { eerr.textContent = "Nama layanan wajib diisi."; eerr.hidden = false; el("editName").focus(); return; }
-  if (!rawUrl) { eerr.textContent = "URL layanan wajib diisi."; eerr.hidden = false; el("editUrl").focus(); return; }
+  if (!name) { eerr.textContent = tr("valid.nameRequired"); eerr.hidden = false; el("editName").focus(); return; }
+  if (!rawUrl) { eerr.textContent = tr("valid.urlRequired"); eerr.hidden = false; el("editUrl").focus(); return; }
   const checked = validateServiceUrl(rawUrl);
   if (!checked.ok) { eerr.textContent = checked.error; eerr.hidden = false; el("editUrl").focus(); return; }
   eerr.hidden = true;
@@ -2060,9 +2670,9 @@ el("editSave").addEventListener("click", async () => {
   const dup = serviceUrlInUse(checked.key, s.id);
   if (dup) {
     openConfirm({
-      title: "URL sudah dipakai",
-      body: "URL ini sudah dipakai layanan \"" + dup.name + "\". Simpan \"" + name + "\" dengan URL yang sama?",
-      okLabel: "Tetap simpan",
+      title: tr("dupUrl.title"),
+      body: tr("dupUrl.saveBody", { existing: dup.name, name }),
+      okLabel: tr("dupUrl.saveOk"),
       returnTo: editPanel,
       onOk: async () => { await saveEditService(s, name, url); },
     });
@@ -2139,7 +2749,8 @@ async function saveEditService(s, name, url) {
     // A companion whose URL changed had its webview closed
     // above (and Rust cleared its companion slot): re-create it
     // at the new URL so the right pane does not stay empty.
-    if (splitOn && companionId === s.id && !wantDisabled) await setCompanion(s);
+    const editSlot = splitOn ? findServiceSlot(s.id) : 0;
+    if (editSlot > 0 && !wantDisabled) await setSlotService(editSlot, s);
   }
   if (wantDisabled !== wasDisabled) await setServiceDisabled(s, wantDisabled);
   render();
@@ -2158,7 +2769,7 @@ let confirmReturnTo = null;
 function openConfirm({ title, body, okLabel, onOk, fromManage, returnTo }) {
   el("confirmTitle").textContent = title;
   el("confirmBody").textContent = body;
-  el("confirmOk").textContent = okLabel || "Hapus";
+  el("confirmOk").textContent = okLabel || tr("common.delete");
   confirmAction = onOk || null;
   confirmFromManage = !!fromManage;
   confirmReturnTo = returnTo || null;
@@ -2187,7 +2798,7 @@ el("confirmOk").addEventListener("click", async () => {
   // promised, and say what failed instead of vanishing.
   if (f) {
     try { await f(); }
-    catch (err) { showToast("Tindakan gagal: " + (err && err.message ? err.message : String(err || "gagal"))); }
+    catch (err) { showToast(tr("common.actionFailed", { err: err && err.message ? err.message : String(err || tr("common.failed")) })); }
   }
   if (back) await openManage();
 });
@@ -2197,9 +2808,9 @@ el("confirmOk").addEventListener("click", async () => {
 // runs whatever the dismissal was heading to (if anything).
 function confirmDiscardEdit(after) {
   openConfirm({
-    title: "Buang perubahan?",
-    body: "Dialog edit punya perubahan yang belum disimpan. Buang perubahan itu?",
-    okLabel: "Buang",
+    title: tr("edit.discardTitle"),
+    body: tr("edit.discardBody"),
+    okLabel: tr("edit.discardOk"),
     returnTo: editPanel,
     onOk: async () => {
       editId = null; editDraft = null; editSnapshot = null;
@@ -2271,7 +2882,7 @@ function paintSettings() {
     dz = ZOOM_STEPS.reduce((a, b) => Math.abs(b - dz) < Math.abs(a - dz) ? b : a, 1);
   }
   el("defaultZoomSel").value = String(dz);
-  el("settingsVersion").textContent = appVer ? "Sodium v" + appVer : "Sodium";
+  el("settingsVersion").textContent = appVer ? "Ludiem v" + appVer : "Ludiem";
   paintSettingsSection();
   paintSetGroups();
   paintRestoreBackupBtn();
@@ -2488,6 +3099,34 @@ el("themeSel").addEventListener("change", () => {
   localStorage.setItem("sodium.theme", theme); scheduleConfigSave();
   applyTheme();
 });
+function applyLang(pushToRust) {
+  applyI18nDom();
+  const sel = el("langSel");
+  if (sel) sel.value = lang;
+  render();
+  paintMuteChrome(false);
+  paintMuteSettings();
+  refreshNotifBtn();
+  refreshSplitBtn();
+  layoutSplitChrome();
+  renderSplitPicker();
+  paintLockSettings();
+  paintAdblockPanel();
+  paintRestoreBackupBtn();
+  paintCustomGlyphs();
+  renderManage();
+  renderDownloads();
+  renderInbox();
+  renderDlPill();
+  if (pushToRust !== false) {
+    invoke("set_lang", { lang }).catch(() => {});
+  }
+}
+el("langSel").addEventListener("change", () => {
+  lang = normalizeLang(el("langSel").value);
+  localStorage.setItem("sodium.lang", lang); scheduleConfigSave();
+  applyLang(true);
+});
 
 const MG_ICONS = {
   edit: '<path d="M17 3a2.8 2.8 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/>',
@@ -2572,7 +3211,7 @@ function mgGroupHeader(name, empty) {
   h.className = "mgGroupHead" + (empty ? " empty" : "");
   h.dataset.group = name;
   h.setAttribute("role", "group");
-  h.setAttribute("aria-label", "Kelompok " + name);
+  h.setAttribute("aria-label", tr("svc.groupTitle", { name }));
   const nm = document.createElement("span");
   nm.className = "mgGroupName";
   nm.textContent = name;
@@ -2580,25 +3219,25 @@ function mgGroupHeader(name, empty) {
   if (empty) {
     const tag = document.createElement("span");
     tag.className = "mgGroupTag";
-    tag.textContent = "Kosong";
+    tag.textContent = tr("manage.empty");
     h.appendChild(tag);
   }
   const acts = document.createElement("span");
   acts.className = "mgGroupActs";
   const { canUp, canDown } = groupMoveState(name);
-  const ren = mgIconButton("edit", "", "Ganti nama kelompok " + name, async () => { await openGroupNamePrompt(name); });
+  const ren = mgIconButton("edit", "", tr("manage.renameGroup", { name }), async () => { await openGroupNamePrompt(name); });
   ren.classList.add("mgGroupRename");
-  const up = mgIconButton("chevUp", "", "Pindah kelompok " + name + " ke atas", () => { moveGroup(name, -1); if (!focusGroupHeadButton(name, "mgGroupUp")) focusGroupHeadButton(name, "mgGroupRename"); });
+  const up = mgIconButton("chevUp", "", tr("manage.moveGroupUp", { name }), () => { moveGroup(name, -1); if (!focusGroupHeadButton(name, "mgGroupUp")) focusGroupHeadButton(name, "mgGroupRename"); });
   up.classList.add("mgGroupUp");
   up.disabled = !canUp;
-  if (!canUp) up.title = "Kelompok ini sudah paling atas";
-  const down = mgIconButton("chevDown", "", "Pindah kelompok " + name + " ke bawah", () => { moveGroup(name, 1); if (!focusGroupHeadButton(name, "mgGroupDown")) focusGroupHeadButton(name, "mgGroupRename"); });
+  if (!canUp) up.title = tr("manage.alreadyTop");
+  const down = mgIconButton("chevDown", "", tr("manage.moveGroupDown", { name }), () => { moveGroup(name, 1); if (!focusGroupHeadButton(name, "mgGroupDown")) focusGroupHeadButton(name, "mgGroupRename"); });
   down.classList.add("mgGroupDown");
   down.disabled = !canDown;
-  if (!canDown) down.title = "Kelompok ini sudah paling bawah";
+  if (!canDown) down.title = tr("manage.alreadyBottom");
   acts.append(ren, up, down);
   h.appendChild(acts);
-  h.title = "Kelompok " + name;
+  h.title = tr("svc.groupTitle", { name });
   h.addEventListener("contextmenu", (e) => {
     e.preventDefault();
     openGroupMenu(name, h);
@@ -2634,6 +3273,7 @@ function renderManage() {
   el("showNamesToggle").checked = showNames;
   el("iconSizeSel").value = String(iconSize);
   el("themeSel").value = theme;
+  el("langSel").value = lang;
   refreshGroupDatalist();
   manageList.innerHTML = "";
   let prevGroup = null;
@@ -2656,8 +3296,8 @@ function renderManage() {
     // the row to its new position).
     const grip = document.createElement("span");
     grip.className = "mgGrip";
-    grip.title = "Seret untuk mengubah urutan";
-    grip.setAttribute("aria-label", "Ubah urutan " + s.name + " (seret, atau fokus lalu tekan panah atas/bawah)");
+    grip.title = tr("manage.dragReorder");
+    grip.setAttribute("aria-label", tr("manage.reorderAria", { name: s.name }));
     grip.tabIndex = 0;
     grip.setAttribute("role", "button");
     grip.innerHTML = '<svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><circle cx="9" cy="6" r="1.7"/><circle cx="15" cy="6" r="1.7"/><circle cx="9" cy="12" r="1.7"/><circle cx="15" cy="12" r="1.7"/><circle cx="9" cy="18" r="1.7"/><circle cx="15" cy="18" r="1.7"/></svg>';
@@ -2792,19 +3432,19 @@ function renderManage() {
     slot.className = "mgStatusSlot";
     if (pinned.has(s.id)) {
       const p = document.createElement("span");
-      p.className = "mgPill pin"; p.textContent = "Dipin";
+      p.className = "mgPill pin"; p.textContent = tr("manage.pillPinned");
       slot.appendChild(p);
     }
     if (disabled.has(s.id)) {
       const p = document.createElement("span");
-      p.className = "mgPill"; p.textContent = "Nonaktif";
+      p.className = "mgPill"; p.textContent = tr("manage.pillDisabled");
       slot.appendChild(p);
     }
     const acts = document.createElement("div");
     acts.className = "mgActs";
     acts.append(
-      mgIconButton("edit", "", "Edit layanan", () => openEditDialog(s)),
-      mgIconButton("trash", "danger", "Hapus layanan", () => askDeleteService(s)),
+      mgIconButton("edit", "", tr("manage.editService"), () => openEditDialog(s)),
+      mgIconButton("trash", "danger", tr("manage.deleteService"), () => askDeleteService(s)),
     );
     row.append(grip, ic, info, slot, acts);
     manageList.appendChild(row);
@@ -2818,22 +3458,22 @@ function renderManage() {
     const slotEl = document.createElement("div");
     slotEl.className = "mgDropSlot";
     slotEl.dataset.group = name;
-    slotEl.textContent = "Seret layanan ke sini";
+    slotEl.textContent = tr("manage.dropHere");
     manageList.appendChild(slotEl);
   }
   const addGroup = document.createElement("button");
   addGroup.type = "button";
   addGroup.className = "mgAddGroup";
-  addGroup.textContent = "+ Kelompok baru";
+  addGroup.textContent = tr("manage.newGroupBtn");
   addGroup.addEventListener("click", openGroupNamePrompt);
   manageList.appendChild(addGroup);
 }
 
 function askDeleteService(s) {
   openConfirm({
-    title: "Hapus layanan",
-    body: "Hapus \"" + s.name + "\" dari Sodium? Webview-nya akan ditutup dan layanan hilang dari daftar.",
-    okLabel: "Hapus",
+    title: tr("manage.deleteService"),
+    body: tr("manage.deleteServiceBody", { name: s.name }),
+    okLabel: tr("common.delete"),
     fromManage: true,
     onOk: async () => { await deleteService(s.id); renderManage(); },
   });
@@ -2874,19 +3514,19 @@ function openGroupMenu(name, anchor) {
   hideGroupMenu();
   const states = groupMenuStates(name);
   groupMenuCtx = { name, anchor };
-  el("groupMenuTitle").textContent = "Kelompok " + name;
+  el("groupMenuTitle").textContent = tr("svc.groupTitle", { name });
   const del = el("groupMenuDelete");
   // S14: real `disabled`, like the header buttons — a
   // keyboard user can no longer focus and press an item
   // that does nothing.
   del.disabled = !states.canDelete;
-  del.title = states.canDelete ? "" : "Hanya kelompok kosong yang bisa dihapus";
+  del.title = states.canDelete ? "" : tr("manage.onlyEmptyDeletable");
   const up = el("groupMenuMoveUp");
   const down = el("groupMenuMoveDown");
   up.disabled = !states.canUp;
-  up.title = states.canUp ? "" : "Kelompok ini sudah paling atas";
+  up.title = states.canUp ? "" : tr("manage.alreadyTop");
   down.disabled = !states.canDown;
-  down.title = states.canDown ? "" : "Kelompok ini sudah paling bawah";
+  down.title = states.canDown ? "" : tr("manage.alreadyBottom");
   groupMenu.hidden = false;
   // Anchor under the header row, clamped inside the window; open
   // upward when the space below is not enough.
@@ -2919,9 +3559,9 @@ el("groupMenuDelete").addEventListener("click", () => {
   // a service — even an empty group, because the action cannot
   // be undone and used to happen without a trace.
   openConfirm({
-    title: "Hapus kelompok",
-    body: "Hapus kelompok \"" + name + "\"? Kelompok ini kosong, jadi tidak ada layanan yang berubah.",
-    okLabel: "Hapus",
+    title: tr("manage.deleteGroupTitle"),
+    body: tr("manage.deleteGroupBody", { name }),
+    okLabel: tr("common.delete"),
     fromManage: true,
     onOk: async () => {
       // Deleting an empty group only drops its name from the list —
@@ -2929,7 +3569,7 @@ el("groupMenuDelete").addEventListener("click", () => {
       groups = groups.filter(g => !sameGroupName(g, name));
       saveGroups();
       renderManage();
-      showToast("Kelompok \"" + name + "\" dihapus.");
+      showToast(tr("manage.groupDeleted", { name }));
     },
   });
 });
@@ -2983,7 +3623,7 @@ function moveGroup(name, dir) {
   }
   render();
   renderManage();
-  showToast("Kelompok \"" + name + "\" dipindahkan.");
+  showToast(tr("manage.groupMoved", { name }));
 }
 el("groupMenuMoveUp").addEventListener("click", () => {
   if (!groupMenuCtx) return;
@@ -3018,7 +3658,7 @@ async function openGroupNamePrompt(renameOf) {
   el("groupNameInput").value = renameOf ? canonicalGroup(renameOf) : "";
   el("groupNameErr").hidden = true;
   const title = groupNamePanel.querySelector("h2");
-  if (title) title.textContent = renameOf ? "Ganti nama kelompok" : "Kelompok baru";
+  if (title) title.textContent = renameOf ? tr("manage.groupRenameTitle") : tr("manage.groupNewTitle");
   await openPanel(groupNamePanel);
   el("groupNameInput").focus();
   if (renameOf) el("groupNameInput").select();
@@ -3034,9 +3674,9 @@ function groupNameIsDirty() {
 }
 function askDiscardGroupName() {
   openConfirm({
-    title: "Buang nama kelompok?",
-    body: "Nama kelompok yang sudah diketik akan hilang.",
-    okLabel: "Buang",
+    title: tr("manage.groupDiscardTitle"),
+    body: tr("manage.groupDiscardBody"),
+    okLabel: tr("edit.discardOk"),
     onOk: async () => { groupNameMode = null; closePanels(); await openManage(); },
     returnTo: groupNamePanel,
   });
@@ -3045,7 +3685,7 @@ function saveGroupName() {
   const name = normalizeGroupName(el("groupNameInput").value);
   const err = el("groupNameErr");
   if (!name) {
-    err.textContent = "Nama kelompok wajib diisi.";
+    err.textContent = tr("manage.groupNameRequired");
     err.hidden = false;
     el("groupNameInput").focus();
     return;
@@ -3056,7 +3696,7 @@ function saveGroupName() {
     // as "KERJA") normalises to the same name and saves cleanly.
     const old = groupNameMode.rename;
     if (groups.some(g => !sameGroupName(g, old) && sameGroupName(g, name))) {
-      err.textContent = "Kelompok \"" + name + "\" sudah ada. Pakai nama lain.";
+      err.textContent = tr("manage.groupExists", { name });
       err.hidden = false;
       el("groupNameInput").focus();
       return;
@@ -3073,19 +3713,19 @@ function saveGroupName() {
     saveGroups();
     if (servicesChanged) store.save(services);
     // S15 (v0.17.2): group actions say what happened.
-    showToast("Kelompok diganti namanya menjadi \"" + name + "\".");
+    showToast(tr("manage.groupRenamed", { name }));
     openManage();
     return;
   }
   if (groups.some(g => sameGroupName(g, name))) {
-    err.textContent = "Kelompok \"" + name + "\" sudah ada. Pakai nama lain.";
+    err.textContent = tr("manage.groupExists", { name });
     err.hidden = false;
     el("groupNameInput").focus();
     return;
   }
   groups.push(name);
   saveGroups();
-  showToast("Kelompok \"" + name + "\" dibuat.");
+  showToast(tr("manage.groupCreated", { name }));
   openManage();
 }
 el("groupNameSave").addEventListener("click", saveGroupName);
@@ -3115,7 +3755,7 @@ window.__TAURI__.event.listen("link-clicked", async (e) => {
   currentLink = url;
   el("linkUrlText").textContent = url;
   el("linkUrlText").title = url;
-  el("linkCopy").textContent = "Salin link";
+  el("linkCopy").textContent = tr("link.copy");
   linkBar.hidden = false;
   linkPopupOpen = true;
   try { await invoke("open_link_popup", { url }); }
@@ -3143,8 +3783,8 @@ el("linkCopy").addEventListener("click", async () => {
     document.execCommand("copy");
     ta.remove();
   }
-  el("linkCopy").textContent = "Tersalin ✓";
-  setTimeout(() => { el("linkCopy").textContent = "Salin link"; }, 1500);
+  el("linkCopy").textContent = tr("link.copied");
+  setTimeout(() => { el("linkCopy").textContent = tr("link.copy"); }, 1500);
 });
 
 // Downloads: Rust reports starts and finishes. Starts drive the
@@ -3246,18 +3886,19 @@ function saveDownloads() {
 }
 
 function sourceName(sourceId) {
-  if (sourceId === "link-popup") return "Popup link";
-  if (sourceId === "sodium-update") return "Update Sodium";
+  if (sourceId === "link-popup") return tr("dl.sourcePopup");
+  if (sourceId === "sodium-update") return tr("dl.sourceUpdate");
   const s = services.find(x => x.id === sourceId);
   return s ? s.name : sourceId;
 }
 
 function fmtBytes(n) {
   if (typeof n !== "number" || n < 0) return "";
+  const loc = currentLocale();
   if (n < 1024) return n + " B";
-  if (n < 1024 * 1024) return (n / 1024).toLocaleString("id-ID", { maximumFractionDigits: 1 }) + " KB";
-  if (n < 1024 * 1024 * 1024) return (n / (1024 * 1024)).toLocaleString("id-ID", { maximumFractionDigits: 1 }) + " MB";
-  return (n / (1024 * 1024 * 1024)).toLocaleString("id-ID", { maximumFractionDigits: 2 }) + " GB";
+  if (n < 1024 * 1024) return (n / 1024).toLocaleString(loc, { maximumFractionDigits: 1 }) + " KB";
+  if (n < 1024 * 1024 * 1024) return (n / (1024 * 1024)).toLocaleString(loc, { maximumFractionDigits: 1 }) + " MB";
+  return (n / (1024 * 1024 * 1024)).toLocaleString(loc, { maximumFractionDigits: 2 }) + " GB";
 }
 
 function hideDlMenu() {
@@ -3310,15 +3951,15 @@ function renderDlPill() {
   let got = 0, tot = 0;
   for (const r of rows) if (r.total > 0) { got += r.received; tot += r.total; }
   const pct = tot > 0 ? " — " + Math.floor((got / tot) * 100) + "%" : "";
-  if (rows.length === 1) pill.textContent = "Mengunduh: " + (rows[0].name || "file") + pct;
-  else if (rows.length > 1) pill.textContent = rows.length + " unduhan berjalan" + pct;
+  if (rows.length === 1) pill.textContent = tr("dl.pillOne", { name: rows[0].name || "file", pct });
+  else if (rows.length > 1) pill.textContent = tr("dl.pillMany", { count: rows.length, pct });
   pill.hidden = false;
 }
 
 window.__TAURI__.event.listen("download-started", (e) => {
   activeDownloads += 1;
   const pill = el("dlPill");
-  pill.textContent = "Mengunduh: " + String(e.payload || "file") + "…";
+  pill.textContent = tr("dl.pillStarting", { name: String(e.payload || "file") });
   pill.hidden = false;
 });
 
@@ -3329,13 +3970,14 @@ window.__TAURI__.event.listen("download-started", (e) => {
 window.__TAURI__.event.listen("service-evicted", async (e) => {
   const id = String(e.payload || "");
   if (!id) return;
-  if (companionId === id) await clearCompanion();
+  const evSlot = findServiceSlot(id);
+  if (evSlot > 0) await clearSlot(evSlot);
   if (activeId === id) {
     if (splitOn) await exitSplit();
     activeId = null;
     if (localStorage.getItem("sodium.lastActive") === id) localStorage.removeItem("sodium.lastActive");
     scheduleConfigSave();
-    el("activeName").textContent = "Sodium";
+    el("activeName").textContent = "Ludiem";
     el("welcome").style.display = "";
     showZoom();
   }
@@ -3359,7 +4001,7 @@ window.__TAURI__.event.listen("download-finished", (e) => {
     // never added here.
     sessionDownloadPaths.add(String(path));
     if (sourceId === "sodium-update") { installerPath = String(path); refreshUpdateButtons(); verifyInstaller(); }
-    showToast("Tersimpan: " + path, path);
+    showToast(tr("dl.savedToast", { path }), path);
     // A running row for this path is done either way; the
     // observer's own "completed" may land a beat later and
     // finds nothing to do.
@@ -3369,7 +4011,7 @@ window.__TAURI__.event.listen("download-finished", (e) => {
     renderDlBtn();
     if (!dlPanel.hidden) renderDownloads();
   } else if (!success) {
-    showToast("Unduhan gagal atau dibatalkan.");
+    showToast(tr("dl.failedToast"));
   }
 });
 
@@ -3517,14 +4159,14 @@ function renderDownloads() {
   if (!running.length && !downloads.length) {
     const d = document.createElement("div");
     d.className = "dlEmpty";
-    d.textContent = "Belum ada unduhan.";
+    d.textContent = tr("dl.empty");
     list.appendChild(d);
     return;
   }
   if (running.length) {
     const h = document.createElement("div");
     h.className = "inboxGroupHead";
-    h.textContent = "Sedang berjalan";
+    h.textContent = tr("dl.inProgress");
     list.appendChild(h);
     for (const r of running) {
       const row = document.createElement("div");
@@ -3538,13 +4180,17 @@ function renderDownloads() {
       const meta = document.createElement("div");
       meta.className = "dlMeta";
       const src = sourceName(r.source);
-      if (r.status === "paused") meta.textContent = src + " · Dijeda · " + fmtBytes(r.received) + " terunduh";
-      else if (r.status === "interrupted") meta.textContent = src + " · Terputus" + (r.reason ? " — " + r.reason : "") + " · " + fmtBytes(r.received) + " terunduh";
+      if (r.status === "paused") meta.textContent = tr("dl.metaPaused", { src, got: fmtBytes(r.received) });
+      else if (r.status === "interrupted") meta.textContent = tr("dl.metaInterrupted", { src, reason: r.reason ? " — " + r.reason : "", got: fmtBytes(r.received) });
       else if (r.total > 0) {
-        meta.textContent = src + " · " + fmtBytes(r.received) + " dari " + fmtBytes(r.total)
-          + (r.speed > 0 ? " · " + fmtBytes(Math.round(r.speed)) + "/dtk" : "");
+        meta.textContent = tr("dl.metaProgress", {
+          src,
+          got: fmtBytes(r.received),
+          total: fmtBytes(r.total),
+          speed: r.speed > 0 ? tr("dl.metaSpeed", { speed: fmtBytes(Math.round(r.speed)) }) : "",
+        });
       } else {
-        meta.textContent = src + " · " + fmtBytes(r.received) + " terunduh";
+        meta.textContent = tr("dl.metaDownloaded", { src, got: fmtBytes(r.received) });
       }
       info.append(name, meta);
       const bar = document.createElement("div");
@@ -3563,18 +4209,18 @@ function renderDownloads() {
       const acts = document.createElement("div");
       acts.className = "dlActs";
       if (r.status === "downloading") {
-        acts.appendChild(dlActBtn("Jeda", () => invoke("download_pause", { id: r.id })
-          .catch(() => showToast("Jeda gagal — unduhan sudah tidak berjalan."))));
+        acts.appendChild(dlActBtn(tr("dl.pause"), () => invoke("download_pause", { id: r.id })
+          .catch(() => showToast(tr("dl.pauseFail")))));
       }
       if ((r.status === "paused" || r.status === "interrupted") && r.canResume) {
-        acts.appendChild(dlActBtn("Lanjut", () => invoke("download_resume", { id: r.id })
-          .catch(() => showToast("Lanjut gagal — unduhan sudah tidak bisa dilanjutkan."))));
+        acts.appendChild(dlActBtn(tr("dl.resume"), () => invoke("download_resume", { id: r.id })
+          .catch(() => showToast(tr("dl.resumeFail")))));
       }
       // Batal always retires the row (v0.16.1): when Rust
       // reports the operation is already gone, the row is
       // retired locally as cancelled instead of the click
       // landing nowhere.
-      acts.appendChild(dlActBtn("Batal", () => invoke("download_cancel", { id: r.id })
+      acts.appendChild(dlActBtn(tr("common.cancel"), () => invoke("download_cancel", { id: r.id })
         .catch(() => retireOrphanedDownload(r.id, "cancelled", ""))));
       row.append(info, bar, acts);
       list.appendChild(row);
@@ -3613,14 +4259,14 @@ function renderDownloads() {
     const canOpen = !!d.path && !missing;
     if (canOpen) {
       name.classList.add("dlNameLink");
-      name.title = "Buka file";
+      name.title = tr("dl.openFile");
       name.setAttribute("role", "button");
       name.tabIndex = 0;
       const openIt = () => {
         // T8: only a file this session actually downloaded may
         // be opened from here. Older or imported history rows
         // can point anywhere on disk; open those from Explorer.
-        if (!sessionDownloadPaths.has(d.path)) { showToast("File ini tidak diunduh di sesi ini — buka lewat File Explorer."); return; }
+        if (!sessionDownloadPaths.has(d.path)) { showToast(tr("dl.sessionOnly")); return; }
         invoke("open_file", { path: d.path }).catch(() => {});
       };
       name.addEventListener("click", openIt);
@@ -3634,24 +4280,24 @@ function renderDownloads() {
     meta.className = "dlMeta";
     let metaText = sourceName(d.source)
       + (d.size ? " · " + fmtBytes(d.size) : "")
-      + " · " + new Date(d.time).toLocaleString("id-ID");
-    if (status === "failed") metaText += " · Gagal" + (d.reason ? " — " + d.reason : "");
-    if (status === "cancelled") metaText += " · Dibatalkan";
-    if (missing) metaText += " · Berkas tidak ditemukan";
+      + " · " + new Date(d.time).toLocaleString(currentLocale());
+    if (status === "failed") metaText += tr("dl.statusFailed", { reason: d.reason ? " — " + d.reason : "" });
+    if (status === "cancelled") metaText += tr("dl.statusCancelled");
+    if (missing) metaText += tr("dl.statusMissing");
     meta.textContent = metaText;
     if (status === "failed") meta.classList.add("dlStatusFail");
     info.append(name, meta);
     const acts = document.createElement("div");
     acts.className = "dlActs";
     if ((status === "completed" && !missing) || (status === "failed" && d.path && !missing)) {
-      acts.appendChild(dlIconBtn("folder", "", "Buka folder", () => {
+      acts.appendChild(dlIconBtn("folder", "", tr("dl.openFolder"), () => {
         // S31: same session gate as open_file — only a file this
         // session actually downloaded may have its folder revealed.
-        if (!sessionDownloadPaths.has(d.path)) { showToast("File ini tidak diunduh di sesi ini — buka lewat File Explorer."); return; }
+        if (!sessionDownloadPaths.has(d.path)) { showToast(tr("dl.sessionOnly")); return; }
         invoke("reveal_file", { path: d.path }).catch(() => {});
       }));
     }
-    acts.appendChild(dlIconBtn("trash", "danger", "Hapus", () => {
+    acts.appendChild(dlIconBtn("trash", "danger", tr("common.delete"), () => {
       downloads = downloads.filter(x => x !== d);
       saveDownloads();
       renderDownloads();
@@ -3761,10 +4407,10 @@ function saveInboxSeenAt() {
 // is a day old, when a relative label stops meaning anything.
 function relTimeNotif(ms) {
   const diff = Date.now() - ms;
-  if (diff < 60 * 1000) return "baru saja";
-  if (diff < 60 * 60 * 1000) return Math.floor(diff / 60000) + " mnt lalu";
-  if (diff < 24 * 60 * 60 * 1000) return Math.floor(diff / 3600000) + " jam lalu";
-  return new Date(ms).toLocaleString("id-ID", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+  if (diff < 60 * 1000) return tr("inbox.justNow");
+  if (diff < 60 * 60 * 1000) return tr("inbox.minAgo", { n: Math.floor(diff / 60000) });
+  if (diff < 24 * 60 * 60 * 1000) return tr("inbox.hourAgo", { n: Math.floor(diff / 3600000) });
+  return new Date(ms).toLocaleString(currentLocale(), { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 }
 
 // Day grouping for the drawer list (v0.11.1): "Hari ini" and
@@ -3778,9 +4424,9 @@ function inboxDayKey(ms) {
 function inboxDayLabel(ms) {
   const startOf = (x) => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
   const days = Math.round((startOf(new Date()) - startOf(new Date(ms))) / 86400000);
-  if (days <= 0) return "Hari ini";
-  if (days === 1) return "Kemarin";
-  return new Date(ms).toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" });
+  if (days <= 0) return tr("inbox.today");
+  if (days === 1) return tr("inbox.yesterday");
+  return new Date(ms).toLocaleDateString(currentLocale(), { day: "numeric", month: "long", year: "numeric" });
 }
 
 function renderInbox() {
@@ -3794,10 +4440,10 @@ function renderInbox() {
     ic.innerHTML = '<svg viewBox="0 0 24 24" width="40" height="40" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg>';
     const t = document.createElement("div");
     t.className = "inboxEmptyTitle";
-    t.textContent = "Belum ada notifikasi tercatat";
+    t.textContent = tr("inbox.emptyTitle");
     const sub = document.createElement("div");
     sub.className = "inboxEmptySub";
-    sub.textContent = "Notifikasi dari semua layanan akan terkumpul di sini.";
+    sub.textContent = tr("inbox.emptySub");
     wrap.append(ic, t, sub);
     list.appendChild(wrap);
     return;
@@ -3850,12 +4496,12 @@ function renderInbox() {
     if (unread) {
       const dot = document.createElement("span");
       dot.className = "inboxDot";
-      dot.title = "Belum dibaca";
+      dot.title = tr("inbox.unread");
       head.appendChild(dot);
     }
     const title = document.createElement("div");
     title.className = "inboxTitle";
-    title.textContent = n.title || "(tanpa judul)";
+    title.textContent = n.title || tr("inbox.noTitle");
     main.append(head, title);
     if (n.body) {
       const body = document.createElement("div");
@@ -3866,7 +4512,7 @@ function renderInbox() {
     row.append(ic, main);
     if (s && !disabled.has(s.id)) {
       row.classList.add("clickable");
-      row.title = "Buka " + s.name;
+      row.title = tr("inbox.openSvc", { name: s.name });
       // The same path as a sidebar click: switchTo carries
       // the split-swap semantics and closes the panels (which
       // restores the service rect the drawer pushed).
@@ -3925,9 +4571,9 @@ el("inboxClear").addEventListener("click", () => {
   hideInboxMenu();
   if (!inboxItems.length) return;
   openConfirm({
-    title: "Bersihkan semua notifikasi?",
-    body: "Seluruh riwayat di panel notifikasi dihapus. Notifikasi Windows dari layanannya sendiri tidak terpengaruh.",
-    okLabel: "Bersihkan",
+    title: tr("inbox.clearConfirmTitle"),
+    body: tr("inbox.clearConfirmBody"),
+    okLabel: tr("inbox.clear"),
     returnTo: inboxPanel,
     onOk: async () => {
       await invoke("notifications_clear").catch(() => {});
@@ -4033,10 +4679,10 @@ for (const b of notifMenu.querySelectorAll(".popItem")) {
 // and expiring durations land on time.
 el("muteBtn").addEventListener("click", async () => {
   if (!muteMenu.hidden) { await closePanels(); return; }
-  el("muteMenuTitle").textContent = muteEff.on ? "Mode Senyap — " + muteStatusText() : "Mode Senyap";
+  el("muteMenuTitle").textContent = muteEff.on ? tr("topbar.muteActive", { status: muteStatusText() }) : tr("mute.title");
   const endItem = el("muteEndItem");
   endItem.hidden = !muteEff.manual;
-  endItem.textContent = muteEff.manual && muteEff.sched ? "Akhiri senyap manual" : "Akhiri sekarang";
+  endItem.textContent = muteEff.manual && muteEff.sched ? tr("mute.endManual") : tr("mute.endNow");
   const r = el("muteBtn").getBoundingClientRect();
   const menuLeft = Math.max(8, Math.min(r.left, window.innerWidth - 224));
   muteMenu.style.left = menuLeft + "px";
@@ -4076,9 +4722,9 @@ async function freeRam() {
   try {
     const n = await invoke("free_ram");
     showToast(n > 0
-      ? "Bebaskan RAM: " + n + " layanan ditutup, sesi tetap tersimpan."
-      : "Tidak ada layanan lain yang hidup.");
-  } catch { showToast("Bebaskan RAM gagal."); }
+      ? tr("settings.general.freeRamClosed", { count: n })
+      : tr("settings.general.freeRamNone"));
+  } catch { showToast(tr("settings.general.freeRamFail")); }
 }
 el("freeRamBtn").addEventListener("click", () => { freeRam(); });
 // The tray menu's "Bebaskan RAM" arrives as a "free-ram" event
@@ -4172,8 +4818,8 @@ function pushLockIdle() {
 // independent but can cancel each other out. Pure, so the
 // logic test can cover it.
 function lockNoteText(trigger, minutes) {
-  if (trigger === "idle" && minutes === 0) return "Peringatan: kunci tidak akan pernah aktif — pilih durasi di atas, atau ubah pemicu ke “Saat aplikasi dibuka lagi”.";
-  if (trigger === "startup") return "Catatan: durasi tidak aktif di atas tidak berlaku untuk pemicu ini.";
+  if (trigger === "idle" && minutes === 0) return tr("settings.security.triggerWarnNever");
+  if (trigger === "startup") return tr("settings.security.triggerNoteStartup");
   return "";
 }
 function paintLockNote() {
@@ -4234,6 +4880,12 @@ async function initLockGate() {
   try { st = await invoke("lock_status"); } catch { st = null; }
   lockConfigured = !!(st && st.configured);
   lockHelloOn = !!(st && st.hello_on);
+  const lockBtn = el("lockBtn");
+  if (lockBtn) {
+    const label = lockConfigured ? tr("sidebar.lock") : tr("sidebar.lockSetup");
+    lockBtn.title = label;
+    lockBtn.setAttribute("aria-label", label);
+  }
   if (!lockConfigured) return;
   // Lock trigger (v0.16.12): in "idle" mode the app opens
   // unlocked and only the idle watcher locks it later.
@@ -4272,13 +4924,13 @@ function paintLockWait() {
   }
   el("lockPin").disabled = true;
   el("lockUnlockBtn").disabled = true;
-  lockMsg("Terlalu banyak percobaan — tunggu " + left + " detik.");
+  lockMsg(tr("lock.tooManyTries", { sec: left }));
 }
 
 async function tryUnlock() {
   if (!appLocked || Date.now() < lockWaitUntil) return;
   const pin = el("lockPin").value.trim();
-  if (!/^\d{4,6}$/.test(pin)) { lockMsg("PIN salah"); shakePin(); return; }
+  if (!/^\d{4,6}$/.test(pin)) { lockMsg(tr("lock.errPinWrongShort")); shakePin(); return; }
   let ok = false;
   try { ok = await invoke("lock_verify", { pin }); } catch { ok = false; }
   if (ok) { await unlockApp(); return; }
@@ -4294,7 +4946,7 @@ async function tryUnlock() {
     paintLockWait();
     lockWaitTimer = setInterval(paintLockWait, 500);
   } else {
-    lockMsg("PIN salah");
+    lockMsg(tr("lock.errPinWrongShort"));
     shakePin();
   }
 }
@@ -4304,7 +4956,7 @@ async function tryHelloUnlock() {
   let ok = false;
   try { ok = await invoke("lock_hello_verify"); } catch { ok = false; }
   if (ok) { await unlockApp(); return; }
-  lockMsg("Windows Hello tidak berhasil — coba lagi atau pakai PIN.");
+  lockMsg(tr("lock.helloFailed"));
 }
 
 el("lockUnlockBtn").addEventListener("click", tryUnlock);
@@ -4348,9 +5000,9 @@ async function paintLockSettings() {
   // updates even when no PIN is configured yet.
   const lockBtn = el("lockBtn");
   if (lockBtn) {
-    const t = lockConfigured ? "Kunci aplikasi" : "Atur kunci aplikasi";
-    lockBtn.title = t;
-    lockBtn.setAttribute("aria-label", t);
+    const label = lockConfigured ? tr("sidebar.lock") : tr("sidebar.lockSetup");
+    lockBtn.title = label;
+    lockBtn.setAttribute("aria-label", label);
   }
   const helloToggle = el("lockHelloToggle");
   helloToggle.checked = lockHelloOn;
@@ -4361,7 +5013,7 @@ async function paintLockSettings() {
     // disabled switch itself gets a dimmed look (style.css).
     helloToggle.disabled = true;
     note.hidden = false;
-    note.textContent = "Atur PIN dulu untuk memakai Windows Hello.";
+    note.textContent = tr("settings.security.helloNeedPin");
     return;
   }
   let avail = false;
@@ -4369,12 +5021,12 @@ async function paintLockSettings() {
   helloToggle.disabled = !avail && !lockHelloOn;
   if (!avail) {
     note.hidden = false;
-    note.textContent = "Windows Hello belum diatur di perangkat ini — atur dulu di Pengaturan Windows → Akun → Opsi masuk, lalu kembali ke sini.";
+    note.textContent = tr("settings.security.helloUnavailable");
   } else if (lockHelloOn) {
     note.hidden = true;
   } else {
     note.hidden = false;
-    note.textContent = "Hello membuka kunci tanpa PIN dan menjadi jalan pemulihan bila PIN lupa. Mengaktifkannya meminta PIN sekali.";
+    note.textContent = tr("settings.security.helloHint");
   }
 }
 
@@ -4411,28 +5063,28 @@ async function saveLockForm() {
   const pinRe = /^\d{4,6}$/;
   try {
     if (lockFormMode === "setup") {
-      if (!pinRe.test(nw)) return lockFormError("PIN harus 4–6 digit angka.");
-      if (nw !== nw2) return lockFormError("Ulangi PIN baru tidak sama.");
+      if (!pinRe.test(nw)) return lockFormError(tr("lock.errPinFormat"));
+      if (nw !== nw2) return lockFormError(tr("lock.errPinMismatch"));
       await invoke("lock_setup", { pin: nw });
       lockConfigured = true;
-      showToast("Kunci aplikasi aktif.");
+      showToast(tr("lock.toastEnabled"));
     } else if (lockFormMode === "change") {
-      if (!pinRe.test(nw)) return lockFormError("PIN baru harus 4–6 digit angka.");
-      if (nw !== nw2) return lockFormError("Ulangi PIN baru tidak sama.");
+      if (!pinRe.test(nw)) return lockFormError(tr("lock.errNewPinFormat"));
+      if (nw !== nw2) return lockFormError(tr("lock.errPinMismatch"));
       const ok = await invoke("lock_change", { oldPin: old, newPin: nw });
-      if (!ok) return lockFormError("PIN lama salah.");
-      showToast("PIN diganti.");
+      if (!ok) return lockFormError(tr("lock.errOldPinWrong"));
+      showToast(tr("lock.toastChanged"));
     } else if (lockFormMode === "disable") {
       const ok = await invoke("lock_disable", { pin: old });
-      if (!ok) return lockFormError("PIN salah.");
+      if (!ok) return lockFormError(tr("lock.errPinWrong"));
       lockConfigured = false;
       lockHelloOn = false;
-      showToast("Kunci aplikasi dimatikan.");
+      showToast(tr("lock.toastDisabled"));
     } else if (lockFormMode === "hello") {
       const ok = await invoke("lock_hello_setup", { pin: old });
-      if (!ok) return lockFormError("PIN salah.");
+      if (!ok) return lockFormError(tr("lock.errPinWrong"));
       lockHelloOn = true;
-      showToast("Windows Hello aktif untuk membuka kunci.");
+      showToast(tr("lock.toastHelloEnabled"));
     } else {
       return;
     }
@@ -4508,73 +5160,109 @@ for (const inp of [el("lockOldPin"), el("lockNewPin"), el("lockNewPin2")]) {
 }
 
 // ------------------------------------------------------------------
-// Split view controls (v0.9.0). The toggle only exists while
-// the double gate passes (Rust reports it at startup and on
-// every "split-gate" change). The divider's drag is NOT tracked
-// here: native service webviews swallow pointer events, so a
-// pointer-capture drag would die mid-gesture — the strip's
-// pointerdown only starts Rust's cursor-polling session, and
-// the strip follows the "split-ratio" events it emits.
+// Multi-pane split view controls (2, 3, and 4 panels + external Windows app dock)
 el("splitBtn").addEventListener("click", async () => {
-  if (splitOn) await exitSplit();
-  else await enterSplit();
+  if (!splitMenu.hidden) { await closePanels(); return; }
+  const activeKey = splitOn ? splitLayout : "off";
+  for (const b of splitMenu.querySelectorAll("[data-split-layout]")) {
+    const on = b.dataset.splitLayout === activeKey;
+    b.classList.toggle("on", on);
+    b.setAttribute("aria-checked", on ? "true" : "false");
+  }
+  const r = el("splitBtn").getBoundingClientRect();
+  const menuLeft = Math.max(8, Math.min(r.left, window.innerWidth - 250));
+  splitMenu.style.left = menuLeft + "px";
+  splitMenu.style.top = (r.bottom + 6) + "px";
+  const originX = Math.max(0, Math.min(r.left + r.width / 2 - menuLeft, 230));
+  splitMenu.style.transformOrigin = originX + "px 0px";
+  await openPanel(splitMenu);
+  el("splitBtn").setAttribute("aria-expanded", "true");
 });
-// Companion header strip controls (v0.9.1): Ganti re-opens
-// the picker over the parked companion, Tutup leaves split
-// exactly like the top-bar toggle, and the picker's Batal
-// returns to the companion that is already open.
-el("compChange").addEventListener("click", startReplacePick);
-el("compClose").addEventListener("click", async () => { await exitSplit(); });
-el("splitPickCancel").addEventListener("click", cancelSplitPick);
-const splitDivider = el("splitDivider");
-splitDivider.addEventListener("pointerdown", (e) => {
-  if (e.button !== 0 || !splitOn) return;
-  e.preventDefault();
-  splitDivider.classList.add("dragging");
-  invoke("split_drag_start").catch(() => splitDivider.classList.remove("dragging"));
-});
-// Fallback cleanup if the pointer comes up over the UI itself;
-// the authoritative end is Rust's "split-drag-end" event.
-splitDivider.addEventListener("pointerup", () => splitDivider.classList.remove("dragging"));
-splitDivider.addEventListener("dblclick", async () => {
-  splitRatio = 0.5;
-  saveSplitPrefs();
-  try { await invoke("split_set_ratio", { ratio: 0.5 }); } catch { /* layout keeps the old ratio */ }
-  layoutSplitChrome();
-});
-splitDivider.addEventListener("keydown", async (e) => {
-  if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
-  e.preventDefault();
-  const avail = Math.max(1, window.innerWidth - 76 - SPLIT_DIVIDER_W);
-  const cur = splitMainW() / avail;
-  const next = Math.min(0.95, Math.max(0.05, cur + (e.key === "ArrowRight" ? 0.02 : -0.02)));
-  splitRatio = next;
-  saveSplitPrefs();
-  try { await invoke("split_set_ratio", { ratio: next }); } catch { /* layout keeps the old ratio */ }
-  layoutSplitChrome();
-});
-window.__TAURI__.event.listen("split-ratio", (e) => {
-  const r = Number(e.payload);
-  if (Number.isFinite(r) && r > 0 && r < 1) splitRatio = r;
+for (const b of splitMenu.querySelectorAll("[data-split-layout]")) {
+  b.addEventListener("click", async () => {
+    const target = b.dataset.splitLayout;
+    await closePanels();
+    await setSplitLayout(target);
+  });
+}
+
+function wireSplitDivider(divEl, axis) {
+  if (!divEl) return;
+  divEl.addEventListener("pointerdown", (e) => {
+    if (e.button !== 0 || !splitOn) return;
+    e.preventDefault();
+    divEl.classList.add("dragging");
+    invoke("split_drag_start", { axis }).catch(() => divEl.classList.remove("dragging"));
+  });
+  divEl.addEventListener("pointerup", () => divEl.classList.remove("dragging"));
+  divEl.addEventListener("dblclick", async () => {
+    if (axis === "h") splitVRatio = 0.5;
+    else if (axis === "v2") splitRatio2 = 0.5;
+    else splitRatio = splitLayout === "3-col" ? (1 / 3) : 0.5;
+    saveSplitPrefs();
+    try { await invoke("split_set_ratios", { ratio: splitRatio, ratio2: splitRatio2, vratio: splitVRatio }); } catch {}
+    layoutSplitChrome();
+  });
+  divEl.addEventListener("keydown", async (e) => {
+    const isH = axis === "h";
+    if (isH && e.key !== "ArrowUp" && e.key !== "ArrowDown") return;
+    if (!isH && e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+    e.preventDefault();
+    const delta = (e.key === "ArrowRight" || e.key === "ArrowDown") ? 0.025 : -0.025;
+    if (axis === "h") splitVRatio = Math.min(0.9, Math.max(0.1, splitVRatio + delta));
+    else if (axis === "v2") splitRatio2 = Math.min(0.9, Math.max(0.1, splitRatio2 + delta));
+    else splitRatio = Math.min(0.9, Math.max(0.1, splitRatio + delta));
+    saveSplitPrefs();
+    try { await invoke("split_set_ratios", { ratio: splitRatio, ratio2: splitRatio2, vratio: splitVRatio }); } catch {}
+    layoutSplitChrome();
+  });
+}
+wireSplitDivider(el("splitDivV1"), "v1");
+wireSplitDivider(el("splitDivV2"), "v2");
+wireSplitDivider(el("splitDivH"), "h");
+
+function applySplitRatiosPayload(p) {
+  if (!p || typeof p !== "object") return;
+  if (Number.isFinite(p.ratio) && p.ratio > 0 && p.ratio < 1) splitRatio = p.ratio;
+  if (Number.isFinite(p.ratio2) && p.ratio2 > 0 && p.ratio2 < 1) splitRatio2 = p.ratio2;
+  if (Number.isFinite(p.vratio) && p.vratio > 0 && p.vratio < 1) splitVRatio = p.vratio;
+}
+window.__TAURI__.event.listen("split-ratios", (e) => {
+  applySplitRatiosPayload(e.payload);
   layoutSplitChrome();
 });
 window.__TAURI__.event.listen("split-drag-end", (e) => {
-  const r = Number(e.payload);
-  if (Number.isFinite(r) && r > 0 && r < 1) splitRatio = r;
+  applySplitRatiosPayload(e.payload);
   saveSplitPrefs();
-  splitDivider.classList.remove("dragging");
+  for (const id of ["splitDivV1", "splitDivV2", "splitDivH"]) {
+    const d = el(id);
+    if (d) d.classList.remove("dragging");
+  }
   layoutSplitChrome();
+});
+window.__TAURI__.event.listen("split-external-closed", (e) => {
+  const paneIdx = Number(e.payload);
+  if (paneIdx >= 1 && paneIdx <= 3) {
+    splitSlots[paneIdx - 1] = null;
+    splitPicking[paneIdx - 1] = false;
+    splitSlotRenderKeys[paneIdx - 1] = null;
+    layoutSplitChrome();
+    showToast(tr("split.extClosedToast", { num: paneIdx + 1 }));
+  }
+});
+window.__TAURI__.event.listen("pane-focused", (e) => {
+  const sid = typeof e.payload === "string" ? e.payload : "";
+  if (!sid) return;
+  if (sid === activeId || findServiceSlot(sid) > 0) {
+    focusedServiceId = sid;
+    showZoom();
+  }
 });
 window.__TAURI__.event.listen("split-gate", (e) => {
   splitGateOk = !!e.payload;
   if (!splitGateOk && splitOn) {
-    // The gate collapsed under an active split: Rust already
-    // parked the companion and restored the single layout.
-    // Mirror it here — the companion choice stays stored, so
-    // re-entering split (once the gate passes again) brings
-    // the same companion back.
     splitOn = false;
-    splitPicking = false;
+    splitPicking = [false, false, false];
     layoutSplitChrome();
   }
   refreshSplitBtn();
@@ -4603,7 +5291,7 @@ function openPermDialog(s) {
     notif: notifModeOf(s) === "deny" ? "deny" : "allow",
     media: mediaModeOf(s) === "deny" ? "deny" : "allow",
   };
-  el("permTitle").textContent = "Izin untuk " + s.name;
+  el("permTitle").textContent = tr("perm.titleFor", { name: s.name });
   paintPermDialog();
   openPanel(permPanel);
 }
@@ -4700,19 +5388,19 @@ async function verifyInstaller() {
   refreshUpdateButtons();
   if (!installerReady()) return;
   if (!updateAssetSha256) {
-    updateNote("Hash installer tidak didapat dari GitHub — tombol Instal tidak tersedia.");
+    updateNote(tr("update.noHash"));
     refreshUpdateButtons();
     return;
   }
-  updateNote("Memverifikasi hash installer…");
+  updateNote(tr("update.verifying"));
   try {
     const hash = String(await invoke("file_sha256", { path: installerPath })).toLowerCase();
     installerVerified = hash === updateAssetSha256;
     updateNote(installerVerified
-      ? "Hash installer cocok (SHA-256) — aman dijalankan."
-      : "Hash installer TIDAK cocok — file ini tidak akan dijalankan. Unduh lagi.");
+      ? tr("update.hashOk")
+      : tr("update.hashMismatch"));
   } catch {
-    updateNote("Hash installer tidak bisa dihitung — tombol Instal tidak tersedia.");
+    updateNote(tr("update.hashErr"));
   }
   refreshUpdateButtons();
 }
@@ -4731,23 +5419,82 @@ function versionNewer(latest, current) {
   return false;
 }
 
+const LUDIEM_GITHUB_REPO = "rakamartha/Ludiem";
+const LUDIEM_RELEASES_URL = "https://github.com/" + LUDIEM_GITHUB_REPO + "/releases";
+let updateCheckBusy = false;
+
+function setUpdateStatusText(text) {
+  const st = el("settingsUpdateStatus");
+  if (!st) return;
+  st.textContent = text || "";
+  st.hidden = !text;
+}
+
+function showUpdateInfoDialog(title, body, releaseUrl) {
+  updateAssetUrl = "";
+  updateAssetSha256 = "";
+  updateReleaseUrl = releaseUrl || LUDIEM_RELEASES_URL;
+  el("updateTitle").textContent = title;
+  el("updateBody").textContent = body;
+  updateNote("");
+  el("updateLater").textContent = tr("common.close");
+  el("updateDownload").hidden = true;
+  el("updateInstall").hidden = true;
+  el("updateBrowser").hidden = !updateReleaseUrl;
+  openPanel(updatePanel);
+}
+
 async function checkUpdate(manual) {
+  if (updateCheckBusy) return;
+  updateCheckBusy = true;
+  const verLabel = appVer || "0.1.0";
+  const btnTop = el("updateBtn");
+  const btnSet = el("settingsUpdateBtn");
+  if (manual) {
+    if (btnTop) btnTop.disabled = true;
+    if (btnSet) btnSet.disabled = true;
+    setUpdateStatusText(tr("update.checking"));
+    showToast(tr("update.checking"));
+  }
+  const ctrl = typeof AbortController === "function" ? new AbortController() : null;
+  const timer = ctrl ? setTimeout(() => ctrl.abort(), 10000) : null;
   try {
-    const res = await fetch("https://api.github.com/repos/aindranto/Sodium/releases/latest", {
+    const res = await fetch("https://api.github.com/repos/" + LUDIEM_GITHUB_REPO + "/releases/latest", {
       headers: { "Accept": "application/vnd.github+json" },
+      signal: ctrl ? ctrl.signal : undefined,
     });
-    if (!res.ok) throw new Error("http " + res.status);
+    if (res.status === 404) {
+      pendingLatest = "";
+      refreshUpdateDot();
+      if (manual) {
+        setUpdateStatusText(tr("update.noReleaseTitle") + " (v" + verLabel + ")");
+        showUpdateInfoDialog(
+          tr("update.noReleaseTitle"),
+          tr("update.noReleaseBody", { ver: verLabel, repo: LUDIEM_GITHUB_REPO }),
+          LUDIEM_RELEASES_URL
+        );
+      }
+      return;
+    }
+    if (!res.ok) throw new Error("HTTP " + res.status);
     const rel = await res.json();
     // The fetch succeeded: only now is the check schedule consumed.
     // A failed check (offline at startup, say) must not burn the
     // day's slot the way the pre-v0.8.0 code did.
     localStorage.setItem("sodium.lastUpdateCheck", new Date().toDateString()); scheduleConfigSave();
     const latest = String(rel.tag_name || "").replace(/^v/, "");
-    if (!latest || !appVer) throw new Error("no version");
-    if (!versionNewer(latest, appVer)) {
+    if (!latest) throw new Error("no version");
+    if (!versionNewer(latest, verLabel)) {
       pendingLatest = "";
       refreshUpdateDot();
-      if (manual) showToast("Sodium sudah versi terbaru (v" + appVer + ").");
+      if (manual) {
+        setUpdateStatusText(tr("update.upToDate", { ver: verLabel }));
+        showUpdateInfoDialog(
+          tr("update.upToDateTitle"),
+          tr("update.upToDateBody", { ver: verLabel, latest }),
+          rel.html_url || LUDIEM_RELEASES_URL
+        );
+      }
       return;
     }
     const asset = (rel.assets || []).find(a => /setup\.exe$/i.test(a.name));
@@ -4758,7 +5505,7 @@ async function checkUpdate(manual) {
     // that opens a web page is not a download. The release page
     // stays reachable through "Buka di browser" (updateReleaseUrl).
     updateAssetUrl = asset ? asset.browser_download_url : "";
-    updateReleaseUrl = rel.html_url || "";
+    updateReleaseUrl = rel.html_url || LUDIEM_RELEASES_URL;
     updateAssetSha256 = asset && typeof asset.digest === "string"
       ? String(asset.digest).replace(/^sha256:/i, "").toLowerCase() : "";
     pendingLatest = latest;
@@ -4768,19 +5515,35 @@ async function checkUpdate(manual) {
       const d = downloads.find(x => x.source === "sodium-update" && x.name.includes(latest));
       if (d) installerPath = d.path;
     }
+    el("updateLater").textContent = tr("update.later");
+    el("updateBrowser").hidden = !updateReleaseUrl;
     refreshUpdateButtons();
     if (installerReady()) verifyInstaller();
     // S26: say plainly when the release carries no setup.exe —
     // the Download button is hidden, the browser link is the way.
-    if (!asset) updateNote("Rilis ini tidak membawa installer setup.exe — unduh dari halaman rilis lewat \"Buka di browser\".");
+    if (!asset) updateNote(tr("update.noAsset"));
     refreshUpdateDot();
-    el("updateTitle").textContent = "Sodium v" + latest + " tersedia";
-    el("updateBody").textContent = (rel.body || "").trim() || "Catatan rilis tidak tersedia.";
+    el("updateTitle").textContent = tr("update.versionAvailable", { ver: latest });
+    el("updateBody").textContent = (rel.body || "").trim() || tr("update.noNotes");
+    setUpdateStatusText(tr("update.versionAvailable", { ver: latest }));
     // Automatic checks only light the dot; the panel opens from the
     // button (or a manual check), never by popping up on its own.
     if (manual) openPanel(updatePanel);
-  } catch {
-    if (manual) showToast("Gagal memeriksa update — periksa koneksi internet.");
+  } catch (err) {
+    if (manual) {
+      const detail = err && err.name === "AbortError" ? "Timeout (10s)" : String((err && err.message) || err || "Network error");
+      setUpdateStatusText(tr("update.checkFail"));
+      showUpdateInfoDialog(
+        tr("update.checkFailTitle"),
+        tr("update.checkFailBody", { ver: verLabel, err: detail }),
+        LUDIEM_RELEASES_URL
+      );
+    }
+  } finally {
+    if (timer) clearTimeout(timer);
+    updateCheckBusy = false;
+    if (btnTop) btnTop.disabled = false;
+    if (btnSet) btnSet.disabled = false;
   }
 }
 
@@ -4814,17 +5577,17 @@ el("updateDownload").addEventListener("click", () => {
   closePanels();
 });
 el("updateInstall").addEventListener("click", async () => {
-  if (!installerReady()) { showToast("Installer belum diunduh di sesi ini — unduh lagi."); return; }
-  if (!installerVerified) { showToast("Installer belum terverifikasi — tunggu verifikasi hash selesai."); return; }
+  if (!installerReady()) { showToast(tr("update.notDownloaded")); return; }
+  if (!installerVerified) { showToast(tr("update.notVerified")); return; }
   // S30: re-hash at click time — the file may have been replaced
   // after the earlier verification. The fresh hash, not the
   // flag, decides whether the installer runs.
   await verifyInstaller();
-  if (!installerVerified) { showToast("Verifikasi hash gagal — instalasi dibatalkan."); return; }
+  if (!installerVerified) { showToast(tr("update.verifyAbort")); return; }
   try {
     await invoke("run_installer", { path: installerPath });
   } catch {
-    showToast("Gagal menjalankan installer — buka dari riwayat unduhan.");
+    showToast(tr("update.runFail"));
   }
 });
 
@@ -4837,16 +5600,16 @@ el("updateInstall").addEventListener("click", async () => {
 // Rust via set_adblock_script. The copy bundled with
 // the app is the fallback until a download succeeds. The on/off
 // switch is global for every youtube.com service.
-const ADBLOCK_BUNDLED_VERSION = "1.0.0";
-const ADBLOCK_MANIFEST_URL = "https://raw.githubusercontent.com/aindranto/Sodium/main/adblock/manifest.json";
-const ADBLOCK_SCRIPT_URL = "https://raw.githubusercontent.com/aindranto/Sodium/main/adblock/youtube.js";
+const ADBLOCK_BUNDLED_VERSION = "2.0.0";
+const ADBLOCK_MANIFEST_URL = "https://raw.githubusercontent.com/" + LUDIEM_GITHUB_REPO + "/main/adblock/manifest.json";
+const ADBLOCK_SCRIPT_URL = "https://raw.githubusercontent.com/" + LUDIEM_GITHUB_REPO + "/main/adblock/youtube.js";
 // S6 (v0.17.2): the expected SHA-256 of the adblock script in
-// the repo (adblock/youtube.js v1.1.0). A downloaded script
+// the repo (adblock/youtube.js v2.0.0). A downloaded script
 // whose hash does not match is refused, so a compromised repo
 // or a corrupted download cannot inject code into YouTube
 // webviews. Changing the script means shipping a new app
 // release carrying the new hash (see BLUEPRINT §48).
-const ADBLOCK_EXPECTED_SHA256 = "9af071a83286acdb9dcefa929f7fa6d846a917b2b4a13bd81cd8c568df35cb94";
+const ADBLOCK_EXPECTED_SHA256 = "cb97f172e2e9ca01967e09ba11255b205982f177c13e22e517ca94b5305f2ae8";
 async function sha256Hex(text) {
   if (!window.crypto || !crypto.subtle) throw new Error("no subtle crypto");
   const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
@@ -4860,12 +5623,26 @@ function saveYtAdblockInfo(info) {
   localStorage.setItem("sodium.ytAdblockInfo", JSON.stringify(info)); scheduleConfigSave();
 }
 function ytAdblockVersion() {
-  return ytAdblockInfo().version || ADBLOCK_BUNDLED_VERSION;
+  const info = ytAdblockInfo();
+  if (info.version && versionNewer(info.version, ADBLOCK_BUNDLED_VERSION)) return info.version;
+  return ADBLOCK_BUNDLED_VERSION;
 }
 async function pushAdblockToRust() {
   try { await invoke("set_adblock_enabled", { enabled: ytAdblockEnabled }); } catch { /* older Rust */ }
   const script = localStorage.getItem("sodium.ytAdblockScript");
-  if (!script) return;
+  if (!script) {
+    const info = ytAdblockInfo();
+    if (
+      info.source === "downloaded" ||
+      info.source === "Unduhan" ||
+      (info.version && versionNewer(ADBLOCK_BUNDLED_VERSION, info.version))
+    ) {
+      info.version = ADBLOCK_BUNDLED_VERSION;
+      delete info.source;
+      saveYtAdblockInfo(info);
+    }
+    return;
+  }
   // R41: the stored script may predate the hash pin (or have
   // been edited by hand) — verify it before handing it to Rust.
   // A mismatch is dropped and the version reset, so the next
@@ -4875,6 +5652,7 @@ async function pushAdblockToRust() {
       localStorage.removeItem("sodium.ytAdblockScript");
       const info = ytAdblockInfo();
       info.version = ADBLOCK_BUNDLED_VERSION;
+      delete info.source;
       saveYtAdblockInfo(info);
       return;
     }
@@ -4902,18 +5680,18 @@ async function checkYtAdblock(manual) {
       if (hash !== ADBLOCK_EXPECTED_SHA256) throw new Error("bad hash");
       localStorage.setItem("sodium.ytAdblockScript", text); scheduleConfigSave();
       info.version = latest;
-      info.source = "Unduhan";
+      info.source = "downloaded";
       saveYtAdblockInfo(info);
       try { await invoke("set_adblock_script", { script: text }); } catch { /* older Rust */ }
-      if (manual) showToast("Adblock YouTube diperbarui ke v" + latest + ".");
+      if (manual) showToast(tr("settings.adblock.updated", { ver: latest }));
     } else {
       saveYtAdblockInfo(info);
-      if (manual) showToast("Adblock YouTube sudah versi terbaru (v" + ytAdblockVersion() + ").");
+      if (manual) showToast(tr("settings.adblock.upToDate", { ver: ytAdblockVersion() }));
     }
   } catch (err) {
     if (manual) showToast(String(err && err.message) === "bad hash"
-      ? "Adblock YouTube gagal diperbarui — skrip tidak cocok (hash salah)."
-      : "Gagal memeriksa update adblock — periksa koneksi internet.");
+      ? tr("settings.adblock.badHash")
+      : tr("settings.adblock.checkFail"));
   }
   if (!settingsPanel.hidden && settingsSectionName === "adblock") paintAdblockPanel();
 }
@@ -4929,8 +5707,11 @@ function scheduleYtAdblockCheck() {
 function paintAdblockPanel() {
   const info = ytAdblockInfo();
   el("adblockToggle").checked = ytAdblockEnabled;
-  el("adblockVersion").textContent = "v" + ytAdblockVersion() + " (" + (info.source || "Bawaan") + ")";
-  el("adblockChecked").textContent = info.lastCheck ? new Date(info.lastCheck).toLocaleString("id-ID") : "Belum pernah";
+  const srcLabel = (info.source === "Unduhan" || info.source === "downloaded")
+    ? tr("settings.adblock.sourceDownloaded")
+    : tr("settings.adblock.sourceBundled");
+  el("adblockVersion").textContent = "v" + ytAdblockVersion() + " (" + srcLabel + ")";
+  el("adblockChecked").textContent = info.lastCheck ? new Date(info.lastCheck).toLocaleString(currentLocale()) : tr("settings.adblock.neverChecked");
 }
 el("adblockToggle").addEventListener("change", async () => {
   ytAdblockEnabled = el("adblockToggle").checked;
@@ -4941,7 +5722,7 @@ el("adblockCheckBtn").addEventListener("click", () => checkYtAdblock(true));
 
 // Read the version from the app so it cannot go stale.
 window.__TAURI__.app.getVersion()
-  .then(v => { appVer = v; el("appVersion").textContent = "Sodium v" + v; el("settingsVersion").textContent = "Sodium v" + v; })
+  .then(v => { appVer = v; el("appVersion").textContent = "Ludiem v" + v; el("settingsVersion").textContent = "Ludiem v" + v; })
   .catch(() => {});
 
 // Unread badge counts from Rust (page-title watcher in each service
@@ -5009,7 +5790,7 @@ window.__TAURI__.event.listen("shortcut-settings", () => { if (!appLocked) openS
 let groupCtx = null;
 async function openGroupPanel(name) {
   groupCtx = name;
-  el("groupTitle").textContent = "Kelompok " + name;
+  el("groupTitle").textContent = tr("svc.groupTitle", { name });
   await openPanel(groupPanel);
 }
 el("groupCancel").addEventListener("click", closePanels);
@@ -5189,86 +5970,118 @@ function toggleMuteEffective() {
 // live in Rust's focus_shortcuts and the UI fallbacks.
 function quickCommands() {
   const cmds = [];
+  const cmdCap = tr("quick.cmdCaption");
   cmds.push({
-    id: "settings", label: "Pengaturan", caption: "Perintah",
-    keywords: "settings preferences setelan konfigurasi options",
+    id: "settings", label: tr("settings.title"), caption: cmdCap,
+    keywords: "settings preferences setelan pengaturan konfigurasi options",
     shortcut: "Ctrl+,", icon: QUICK_ICONS.gear,
     run: async () => { await closePanels(); await openSettings(); },
   });
   if (lockConfigured) cmds.push({
-    id: "lock", label: "Kunci Sodium", caption: "Perintah",
+    id: "lock", label: tr("quick.cmdLock"), caption: cmdCap,
     keywords: "lock kunci pin gembok lock app",
     shortcut: "Alt+Shift+L", icon: QUICK_ICONS.lock,
     run: async () => { await closePanels(); await lockApp(); },
   });
   cmds.push({
-    id: "mute", label: muteOnNow() ? "Matikan Mode Senyap" : "Nyalakan Mode Senyap", caption: "Perintah",
+    id: "mute", label: muteOnNow() ? tr("quick.cmdMuteOff") : tr("quick.cmdMuteOn"), caption: cmdCap,
     keywords: "mute unmute senyap quiet diam bisukan notifikasi silent",
     icon: QUICK_ICONS.moon,
     run: async () => { await closePanels(); toggleMuteEffective(); },
   });
   cmds.push({
-    id: "inbox", label: "Buka Notifikasi", caption: "Perintah",
+    id: "inbox", label: tr("quick.cmdInbox"), caption: cmdCap,
     keywords: "notifications inbox notifikasi laci pemberitahuan",
     icon: QUICK_ICONS.bell,
     run: async () => { await closePanels(); await openInbox(); },
   });
   cmds.push({
-    id: "downloads", label: "Buka Unduhan", caption: "Perintah",
+    id: "downloads", label: tr("quick.cmdDownloads"), caption: cmdCap,
     keywords: "downloads download unduhan unduh berkas file",
     icon: QUICK_ICONS.download,
     run: async () => { await closePanels(); openDownloads(); },
   });
   cmds.push({
-    id: "update", label: "Cek update sekarang", caption: "Perintah",
+    id: "update", label: tr("quick.cmdUpdate"), caption: cmdCap,
     keywords: "update check pembaruan versi terbaru upgrade periksa",
     icon: QUICK_ICONS.update,
     run: async () => { await closePanels(); await checkUpdate(true); },
   });
   if (activeId) cmds.push({
-    id: "reload", label: "Muat ulang layanan aktif", caption: "Perintah",
+    id: "reload", label: tr("quick.cmdReload"), caption: cmdCap,
     keywords: "reload refresh muat ulang segarkan restart",
     icon: QUICK_ICONS.reload,
     run: async () => { await closePanels(); invoke("reload_service").catch(() => {}); },
   });
   cmds.push({
-    id: "add", label: "Tambah layanan…", caption: "Perintah",
+    id: "add", label: tr("quick.cmdAdd"), caption: cmdCap,
     keywords: "add new tambah layanan baru service",
     icon: QUICK_ICONS.plus,
     run: async () => { await closePanels(); openPicker(); },
   });
   cmds.push({
-    id: "export", label: "Ekspor konfigurasi…", caption: "Perintah",
+    id: "export", label: tr("quick.cmdExport"), caption: cmdCap,
     keywords: "export ekspor backup cadangan simpan konfigurasi",
     icon: QUICK_ICONS.export,
     run: async () => { await closePanels(); await exportConfig(); },
   });
   cmds.push({
-    id: "import", label: "Impor konfigurasi…", caption: "Perintah",
+    id: "import", label: tr("quick.cmdImport"), caption: cmdCap,
     keywords: "import impor restore pulihkan konfigurasi",
     icon: QUICK_ICONS.import,
     run: async () => { await closePanels(); await importConfig(); },
   });
+  cmds.push({
+    id: "lang", label: tr("quick.cmdSwitchLang"), caption: cmdCap,
+    keywords: "language bahasa indonesia english locale i18n switch ganti",
+    icon: QUICK_ICONS.gear,
+    run: async () => {
+      await closePanels();
+      lang = lang === "en" ? "id" : "en";
+      localStorage.setItem("sodium.lang", lang); scheduleConfigSave();
+      applyLang(true);
+    },
+  });
   for (const name of quickGroupNames()) cmds.push({
-    id: "group:" + name, label: "Mulai kelompok " + name, caption: "Aksi · Kelompok",
+    id: "group:" + name, label: tr("quick.cmdStartGroup", { name }), caption: tr("quick.groupCaption"),
     keywords: "mulai kelompok grup group start jalankan " + name.toLowerCase(),
     icon: QUICK_ICONS.play,
     run: async () => { await startGroup(name); },
   });
-  if (splitGateOk && activeId && !splitOn) cmds.push({
-    id: "split-enter", label: "Buka split view", caption: "Perintah",
-    keywords: "split view buka dua panel pendamping berdampingan",
-    icon: QUICK_ICONS.split,
-    run: async () => { await closePanels(); await enterSplit(); },
-  });
+  if (splitGateOk && activeId) {
+    cmds.push({
+      id: "split-2", label: tr("quick.cmdSplit2"), caption: cmdCap,
+      keywords: "split view 2 dua panel kolom berdampingan",
+      icon: QUICK_ICONS.split,
+      run: async () => { await closePanels(); await setSplitLayout("2-col"); },
+    });
+    cmds.push({
+      id: "split-3-col", label: tr("quick.cmdSplit3Col"), caption: cmdCap,
+      keywords: "split view 3 tiga panel kolom sejajar",
+      icon: QUICK_ICONS.split,
+      run: async () => { await closePanels(); await setSplitLayout("3-col"); },
+    });
+    cmds.push({
+      id: "split-3-grid", label: tr("quick.cmdSplit3Grid"), caption: cmdCap,
+      keywords: "split view 3 tiga panel grid kiri kanan",
+      icon: QUICK_ICONS.split,
+      run: async () => { await closePanels(); await setSplitLayout("3-grid"); },
+    });
+    cmds.push({
+      id: "split-4", label: tr("quick.cmdSplit4"), caption: cmdCap,
+      keywords: "split view 4 empat panel grid 2x2 quad",
+      icon: QUICK_ICONS.split,
+      run: async () => { await closePanels(); await setSplitLayout("4-grid"); },
+    });
+  }
   if (splitOn) cmds.push({
-    id: "split-exit", label: "Keluar dari split view", caption: "Perintah",
-    keywords: "split view keluar tutup selesai single",
+    id: "split-exit", label: tr("quick.cmdSplitExit"), caption: cmdCap,
+    keywords: "split view keluar tutup selesai single exit close 1 panel",
     icon: QUICK_ICONS.single,
     run: async () => { await closePanels(); await exitSplit(); },
   });
   cmds.push({
-    id: "tray", label: "Sembunyikan ke tray", caption: "Perintah",
+    id: "tray", label: tr("quick.cmdTray"), caption: cmdCap,
     keywords: "tray hide sembunyikan minimize perkecil latar",
     icon: QUICK_ICONS.tray,
     // window.close() in the UI webview lands in Rust's
@@ -5326,25 +6139,25 @@ function quickServiceEntry(s, namePos, groupPos) {
   cap.className = "qGroup";
   const g = groupOf(s);
   if (g) {
-    cap.appendChild(document.createTextNode("Layanan · "));
+    cap.appendChild(document.createTextNode(tr("quick.serviceInGroup")));
     const gs = document.createElement("span");
     gs.appendChild(highlightedText(g, groupPos));
     cap.appendChild(gs);
   } else {
-    cap.textContent = "Layanan";
+    cap.textContent = tr("quick.serviceCaption");
   }
   info.appendChild(cap);
   row.append(tile, info);
   if (quickAlive.has(s.id)) {
     const dot = document.createElement("span");
     dot.className = "qAlive";
-    dot.title = "Sedang hidup";
+    dot.title = tr("quick.alive");
     row.appendChild(dot);
   }
   if (s.id === activeId) {
     const p = document.createElement("span");
     p.className = "mgPill pin";
-    p.textContent = "Aktif";
+    p.textContent = tr("quick.active");
     row.appendChild(p);
   }
   return { svc: s, row };
@@ -5450,7 +6263,7 @@ function renderQuickList(q, keepId) {
   if (!quickRows.length) {
     const d = document.createElement("div");
     d.className = "dlEmpty";
-    d.textContent = cmdMode ? "Tidak ada perintah yang cocok." : "Tidak ada layanan atau perintah yang cocok.";
+    d.textContent = cmdMode ? tr("quick.noCmd") : tr("quick.noMatch");
     quickList.appendChild(d);
   }
   // Keep the acted-on row selected after an in-palette
@@ -5497,14 +6310,14 @@ function quickActionKeys(entry) {
   if (quickSearch.value.trim() !== "") return null;
   const s = entry.svc;
   const acts = [
-    { key: "p", label: pinned.has(s.id) ? "lepas pin" : "pin" },
-    { key: "d", label: disabled.has(s.id) ? "aktifkan" : "nonaktifkan" },
+    { key: "p", label: pinned.has(s.id) ? tr("quick.actUnpin") : tr("quick.actPin") },
+    { key: "d", label: disabled.has(s.id) ? tr("quick.actEnable") : tr("quick.actDisable") },
   ];
-  if (s.id === activeId) acts.push({ key: "r", label: "muat ulang" });
-  if (splitGateOk && !disabled.has(s.id) && s.id !== activeId && !(splitOn && s.id === companionId)) {
-    acts.push({ key: "s", label: "pendamping split" });
+  if (s.id === activeId) acts.push({ key: "r", label: tr("quick.actReload") });
+  if (splitGateOk && !disabled.has(s.id) && s.id !== activeId && !(splitOn && isServiceInAnyVisibleSlot(s.id))) {
+    acts.push({ key: "s", label: tr("quick.actSplit") });
   }
-  acts.push({ key: "e", label: "kelola" });
+  acts.push({ key: "e", label: tr("quick.actManage") });
   return acts;
 }
 
@@ -5526,14 +6339,8 @@ async function runQuickAction(entry, key) {
   } else if (key === "r") {
     invoke("reload_service").catch(() => {});
   } else if (key === "s") {
-    // The right-click "Buka di panel kanan" path, verbatim.
     await closePanels();
-    if (!activeId) { switchTo(s); return; }
-    if (!splitOn) await enterSplit(false);
-    // R36: same as the menu path — the gate can fail between
-    // render and keypress; say so instead of doing nothing.
-    if (!splitOn) { showToast("Tampilan split tidak tersedia di ukuran jendela ini."); return; } // the gate failed between render and keypress
-    if (companionId !== s.id) await setCompanion(s);
+    await openServiceInSplit(s);
   } else if (key === "e") {
     await closePanels();
     await openEditDialog(s);
@@ -5598,22 +6405,22 @@ function paintRestoreBackupBtn() {
   const b = readPreImportBackup();
   const btn = el("restoreBackupBtn");
   btn.disabled = !b;
-  btn.title = b ? "Cadangan dari " + new Date(b.at).toLocaleString("id-ID") : "Belum ada cadangan impor";
+  btn.title = b ? tr("settings.data.backupFrom", { when: new Date(b.at).toLocaleString(currentLocale()) }) : tr("settings.data.noBackup");
 }
 el("restoreBackupBtn").addEventListener("click", () => {
   const b = readPreImportBackup();
-  if (!b) { showToast("Belum ada cadangan impor."); return; }
-  const when = b.at ? new Date(b.at).toLocaleString("id-ID") : "";
+  if (!b) { showToast(tr("settings.data.noBackupToast")); return; }
+  const when = b.at ? new Date(b.at).toLocaleString(currentLocale()) : "";
   openConfirm({
-    title: "Pulihkan cadangan sebelum impor",
-    body: "Mengembalikan konfigurasi ke keadaan sebelum impor terakhir" + (when ? " (" + when + ")" : "") + ". Konfigurasi saat ini akan diganti. Sesi login di tiap layanan tidak berubah. Lanjutkan?",
-    okLabel: "Pulihkan",
+    title: tr("settings.data.restoreBackup"),
+    body: tr("settings.data.restoreConfirmBody", { when: when ? " (" + when + ")" : "" }),
+    okLabel: tr("settings.data.restoreOk"),
     returnTo: settingsPanel,
     onOk: async () => {
       try { await applyImport({ rev: b.rev, data: b.data }); }
-      catch { showToast("Pemulihan cadangan gagal."); return; }
+      catch { showToast(tr("settings.data.restoreFail")); return; }
       await openSettings("data");
-      showToast("Cadangan sebelum impor dipulihkan.");
+      showToast(tr("settings.data.restoreDone"));
     },
   });
 });
@@ -5626,8 +6433,8 @@ async function exportConfig() {
   }
   try {
     const done = await invoke("export_config", { data: JSON.stringify({ rev: cfgRev, data }) });
-    if (done) showToast("Konfigurasi diekspor.");
-  } catch { showToast("Gagal mengekspor konfigurasi."); }
+    if (done) showToast(tr("settings.data.exported"));
+  } catch { showToast(tr("settings.data.exportFail")); }
 }
 
 // Import hardening (v0.12.0, from the external plan review):
@@ -5738,9 +6545,35 @@ function validateImport(snap) {
       }
     } catch { snap.data[key] = "[]"; }
   }
-  const splitR = parseFloat(snap.data["sodium.splitRatio"]);
-  if (snap.data["sodium.splitRatio"] !== undefined && !(Number.isFinite(splitR) && splitR > 0 && splitR < 1)) {
-    delete snap.data["sodium.splitRatio"];
+  for (const rk of ["sodium.splitRatio", "sodium.splitRatio2", "sodium.splitVRatio"]) {
+    const rv = parseFloat(snap.data[rk]);
+    if (snap.data[rk] !== undefined && !(Number.isFinite(rv) && rv > 0.05 && rv < 0.95)) {
+      delete snap.data[rk];
+    }
+  }
+  if (snap.data["sodium.splitLayout"] !== undefined && !SPLIT_LAYOUTS.includes(snap.data["sodium.splitLayout"])) {
+    delete snap.data["sodium.splitLayout"];
+  }
+  if (snap.data["sodium.splitSlots"] !== undefined) {
+    try {
+      const arr = JSON.parse(snap.data["sodium.splitSlots"]);
+      if (Array.isArray(arr)) {
+        const cleaned = [null, null, null];
+        let dis = [];
+        try { dis = JSON.parse(snap.data["sodium.disabled"] || "[]"); } catch {}
+        const seen = new Set([String(snap.data["sodium.lastActive"] || "")]);
+        for (let i = 0; i < 3; i++) {
+          const id = typeof arr[i] === "string" ? arr[i] : "";
+          if (id && list.some(s => s.id === id) && !dis.includes(id) && !seen.has(id)) {
+            cleaned[i] = id;
+            seen.add(id);
+          }
+        }
+        snap.data["sodium.splitSlots"] = JSON.stringify(cleaned);
+      } else {
+        delete snap.data["sodium.splitSlots"];
+      }
+    } catch { delete snap.data["sodium.splitSlots"]; }
   }
   if (snap.data["sodium.splitCompanion"] !== undefined) {
     // R38: the companion must exist, not be disabled, and not be
@@ -5770,6 +6603,9 @@ function validateImport(snap) {
   }
   if (snap.data["sodium.theme"] !== undefined) {
     if (!["obsidian", "glass"].includes(snap.data["sodium.theme"])) delete snap.data["sodium.theme"];
+  }
+  if (snap.data["sodium.lang"] !== undefined) {
+    if (!["id", "en"].includes(snap.data["sodium.lang"])) delete snap.data["sodium.lang"];
   }
   // S5 (v0.17.2): lock settings never ride an import — the
   // user's own lock stays exactly as it is. Overwrite with
@@ -5856,15 +6692,15 @@ function backupCurrentConfig() {
 async function importConfig() {
   let text;
   try { text = await invoke("import_config"); }
-  catch { showToast("File konfigurasi tidak bisa dibaca (atau terlalu besar)."); return; }
+  catch { showToast(tr("settings.data.importReadFail")); return; }
   if (!text) return; // dialog cancelled
-  if (text.length > IMPORT_MAX_CHARS) { showToast("File konfigurasi terlalu besar (maks 16 MB)."); return; }
+  if (text.length > IMPORT_MAX_CHARS) { showToast(tr("settings.data.importTooBig")); return; }
   let snap;
   let importedServices;
   try {
     snap = JSON.parse(text);
     importedServices = validateImport(snap);
-  } catch { showToast("File konfigurasi tidak valid."); return; }
+  } catch { showToast(tr("settings.data.importInvalid")); return; }
 
   // The confirm dialog summarises what the file carries, so
   // the user confirms contents, not just a filename (v0.12.0).
@@ -5885,19 +6721,19 @@ async function importConfig() {
   // confirmed import proceeds to applyImport. Cancelling returns
   // to the Kelola panel with the current configuration untouched.
   openConfirm({
-    title: "Impor konfigurasi",
-    body: "Impor akan mengganti seluruh konfigurasi Sodium saat ini — daftar layanan, pin, kelompok, zoom, dan pengaturan — dengan isi file ini: " + importedServices.length + " layanan dan " + grpNames.size + " kelompok. Sesi login di tiap layanan tidak berubah. Cadangan konfigurasi saat ini disimpan otomatis sebelum impor. Lanjutkan?",
-    okLabel: "Impor",
+    title: tr("settings.data.importConfirmTitle"),
+    body: tr("settings.data.importConfirmBody", { services: importedServices.length, groups: grpNames.size }),
+    okLabel: tr("settings.data.import"),
     fromManage: true,
     onOk: async () => {
       // R35: a failed pre-import backup must not stay silent —
       // the import still runs (it validates first), but the
       // user is told there is no backup to roll back to.
       if (!backupCurrentConfig()) {
-        showToast("Cadangan konfigurasi gagal disimpan (penyimpanan penuh) — impor tetap lanjut tanpa cadangan.");
+        showToast(tr("settings.data.importBackupFull"));
       }
       try { await applyImport(snap); }
-      catch { showToast("Impor gagal — konfigurasi lama dipulihkan."); }
+      catch { showToast(tr("settings.data.importFailRollback")); }
     },
   });
 }
@@ -5935,7 +6771,7 @@ async function applyImport(snap) {
     try { await reloadImportedState(oldUrls, oldPinned); } catch {}
     throw err;
   }
-  showToast("Konfigurasi diimpor.");
+  showToast(tr("settings.data.imported"));
 }
 
 // Snapshot / restore of the stored configuration (T5): the
@@ -5977,11 +6813,15 @@ async function reloadImportedState(oldUrls, oldPinned) {
   theme = localStorage.getItem("sodium.theme") || "obsidian";
   if (theme !== "glass") theme = "obsidian";
   applyTheme();
+  lang = normalizeLang(localStorage.getItem("sodium.lang"));
+  applyI18nDom();
   try { zoomByService = JSON.parse(localStorage.getItem("sodium.zoomByService") || "{}"); } catch { zoomByService = {}; }
   try { downloads = JSON.parse(localStorage.getItem("sodium.downloads") || "[]"); } catch { downloads = []; }
   renderDlBtn();
   el("showNamesToggle").checked = showNames;
   el("themeSel").value = theme;
+  el("langSel").value = lang;
+  invoke("set_lang", { lang }).catch(() => {});
   el("maxAlive").value = localStorage.getItem("sodium.maxAlive") || "1";
 
   // Push the restored settings into Rust. The maxAlive value
@@ -6009,24 +6849,33 @@ async function reloadImportedState(oldUrls, oldPinned) {
   if (activeId && !services.some(s => s.id === activeId)) activeGone = true;
   if (activeGone) {
     activeId = null;
-    el("activeName").textContent = "Sodium";
+    el("activeName").textContent = "Ludiem";
     el("welcome").style.display = "";
     showZoom();
   }
-  // Split view follows the imported snapshot: a companion that
-  // no longer exists (or is now the main service) is cleared,
-  // and losing the main service collapses split.
-  if (companionId && (!services.some(s => s.id === companionId) || companionId === activeId)) {
-    companionId = null;
-    splitPicking = false;
-    saveSplitPrefs();
-    invoke("split_set_companion", { id: null, url: null }).catch(() => {});
+  for (let i = 0; i < 3; i++) {
+    const sl = splitSlots[i];
+    if (sl && sl.kind === "service" && (!services.some(s => s.id === sl.id) || sl.id === activeId)) {
+      splitSlots[i] = null;
+      splitPicking[i] = false;
+      splitSlotRenderKeys[i] = null;
+      invoke("split_set_slot_service", { slot: i + 1, id: null, url: null }).catch(() => {});
+    }
   }
+  saveSplitPrefs();
   if (activeGone && splitOn) await exitSplit();
   layoutSplitChrome();
 
   render();
   renderManage();
+  refreshSplitBtn();
+  renderSplitPicker();
+  paintCustomGlyphs();
+  paintLockSettings();
+  paintAdblockPanel();
+  paintRestoreBackupBtn();
+  renderDownloads();
+  renderInbox();
 }
 
 // Keyboard: Escape closes the link popup or any open panel;
@@ -6046,7 +6895,7 @@ window.addEventListener("keydown", async (e) => {
   if (e.key === "Escape") {
     // Replace-picking has its own Esc: back to the companion
     // that is parked behind the picker (v0.9.1).
-    if (splitPicking) { await cancelSplitPick(); return; }
+    if (splitPicking.some(Boolean)) { await cancelSplitPick(); return; }
     if (!groupMenu.hidden) { hideGroupMenu(); return; }
     if (linkPopupOpen) { await closeLinkPopup(); return; }
     const open = allPanels.find(p => !p.hidden);
@@ -6093,22 +6942,59 @@ function zoomIdxFor(id) {
   const i = ZOOM_STEPS.indexOf(zoomFor(id));
   return i < 0 ? ZOOM_STEPS.indexOf(1.0) : i;
 }
-function showZoom() { el("zoomLabel").textContent = Math.round(zoomFor(activeId) * 100) + "%"; }
-async function setZoomIdx(idx) {
+function zoomTargetId() {
+  if (splitOn && focusedServiceId) {
+    if (focusedServiceId === activeId) return activeId;
+    const cnt = splitPaneCount(splitLayout);
+    for (let i = 0; i < cnt - 1; i++) {
+      const sl = splitSlots[i];
+      if (sl && sl.kind === "service" && sl.id === focusedServiceId && !splitPicking[i]) {
+        return focusedServiceId;
+      }
+    }
+  }
+  return activeId;
+}
+function showZoom() {
+  const tid = zoomTargetId();
+  el("zoomLabel").textContent = Math.round(zoomFor(tid) * 100) + "%";
+  const zoomCtl = document.querySelector(".zoomCtl");
+  if (zoomCtl) {
+    if (splitOn && tid) {
+      const svc = services.find(x => x.id === tid);
+      zoomCtl.title = svc ? tr("topbar.zoomTarget", { name: svc.name }) : tr("topbar.zoom");
+    } else {
+      zoomCtl.title = tr("topbar.zoom");
+    }
+  }
+  for (let i = 0; i < splitSlotEls.length; i++) {
+    const ui = splitSlotEls[i];
+    const sl = splitSlots[i];
+    if (!ui) continue;
+    if (splitOn && sl && sl.kind === "service" && !splitPicking[i]) {
+      ui.zLbl.textContent = Math.round(zoomFor(sl.id) * 100) + "%";
+      ui.bar.classList.toggle("focused", tid === sl.id);
+    } else {
+      ui.bar.classList.remove("focused");
+    }
+  }
+}
+async function setZoomIdx(idx, targetIdOverride) {
   const scale = ZOOM_STEPS[idx];
-  if (activeId) {
-    zoomByService[activeId] = scale;
+  const tid = targetIdOverride !== undefined ? targetIdOverride : zoomTargetId();
+  if (tid) {
+    zoomByService[tid] = scale;
     localStorage.setItem("sodium.zoomByService", JSON.stringify(zoomByService)); scheduleConfigSave();
-    await invoke("set_service_zoom", { id: activeId, scale });
+    await invoke("set_service_zoom", { id: tid, scale });
   } else {
     // No service open: the buttons adjust the default for new services.
     localStorage.setItem("sodium.zoom", String(scale)); scheduleConfigSave();
   }
   showZoom();
 }
-el("zoomIn").addEventListener("click", () => { const i = zoomIdxFor(activeId); if (i < ZOOM_STEPS.length - 1) setZoomIdx(i + 1); });
-el("zoomOut").addEventListener("click", () => { const i = zoomIdxFor(activeId); if (i > 0) setZoomIdx(i - 1); });
-el("zoomLabel").addEventListener("click", () => setZoomIdx(ZOOM_STEPS.indexOf(1.0)));
+el("zoomIn").addEventListener("click", () => { const tid = zoomTargetId(); const i = zoomIdxFor(tid); if (i < ZOOM_STEPS.length - 1) setZoomIdx(i + 1, tid); });
+el("zoomOut").addEventListener("click", () => { const tid = zoomTargetId(); const i = zoomIdxFor(tid); if (i > 0) setZoomIdx(i - 1, tid); });
+el("zoomLabel").addEventListener("click", () => { const tid = zoomTargetId(); setZoomIdx(ZOOM_STEPS.indexOf(1.0), tid); });
 showZoom();
 
 // Startup: a newer config.json (Rust side) replaces the local
@@ -6119,13 +7005,16 @@ init();
 // cannot be restored, say why instead of showing a bare
 // welcome screen. Pure, so the logic test can cover it.
 function bootRestoreNote(last, isDisabled) {
-  if (!last) return "Layanan terakhir sudah tidak ada — pilih layanan di sidebar.";
-  if (isDisabled) return "Layanan terakhir (" + last.name + ") nonaktif — pilih layanan di sidebar.";
+  if (!last) return tr("welcome.lastMissing");
+  if (isDisabled) return tr("welcome.lastDisabled", { name: last.name });
   return "";
 }
 
 async function init() {
   await applyConfigFromRust();
+  applyI18nDom();
+  el("langSel").value = lang;
+  invoke("set_lang", { lang }).catch(() => {});
 
   // Split gate, asked once up front; Rust recomputes it on
   // resize / move / scale changes and reports flips as
@@ -6217,7 +7106,7 @@ async function init() {
       // leaving the flag set for next boot.
       if (localStorage.getItem("sodium.splitOn") === "1") {
         if (mainRestored) await enterSplit();
-        else el("ramNote").textContent += " Tampilan split tidak dipulihkan karena layanan terakhir tidak bisa dibuka.";
+        else el("ramNote").textContent += tr("split.notRestored");
       }
     }
   };
@@ -6275,8 +7164,11 @@ async function applyConfigFromRust() {
     theme = localStorage.getItem("sodium.theme") || "obsidian";
     if (theme !== "glass") theme = "obsidian";
     applyTheme();
+    lang = normalizeLang(localStorage.getItem("sodium.lang"));
+    applyI18nDom();
     try { zoomByService = JSON.parse(localStorage.getItem("sodium.zoomByService") || "{}"); } catch { zoomByService = {}; }
     el("showNamesToggle").checked = showNames;
     el("themeSel").value = theme;
+    el("langSel").value = lang;
   } catch { applyingConfig = false; }
 }

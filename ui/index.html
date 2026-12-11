@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1"/>
-<title>Sodium</title>
+<title>Ludiem</title>
 <link rel="stylesheet" href="style.css"/>
 </head>
 <body>
@@ -14,169 +14,163 @@
       <div id="svcFadeTop" class="svcFade" aria-hidden="true" hidden></div>
       <div id="svcFadeBottom" class="svcFade" aria-hidden="true" hidden></div>
     </div>
-    <button id="addBtn" title="Tambah layanan" aria-label="Tambah layanan">+</button>
-    <button id="lockBtn" title="Kunci aplikasi" aria-label="Kunci aplikasi"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></button>
-    <button id="settingsBtn" title="Pengaturan" aria-label="Pengaturan"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
+    <button id="addBtn" title="Tambah layanan" aria-label="Tambah layanan" data-i18n-title="sidebar.add" data-i18n-aria="sidebar.add">+</button>
+    <button id="lockBtn" title="Kunci aplikasi" aria-label="Kunci aplikasi" data-i18n-title="sidebar.lock" data-i18n-aria="sidebar.lock"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></button>
+    <button id="settingsBtn" title="Pengaturan" aria-label="Pengaturan" data-i18n-title="sidebar.settings" data-i18n-aria="sidebar.settings"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
   </aside>
   <header id="topbar">
     <div class="topLeft">
-      <button id="reloadBtn" class="toolBtn" title="Muat ulang layanan aktif" aria-label="Muat ulang layanan aktif"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 3v4h-4"/></svg></button>
-      <button id="notifBtn" class="toolBtn" title="Notifikasi" aria-label="Pengaturan notifikasi layanan aktif" aria-haspopup="menu" hidden></button>
-      <button id="splitBtn" class="toolBtn" title="Tampilan split" aria-label="Aktifkan atau matikan tampilan split" aria-pressed="false" hidden><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="14" rx="2"/><path d="M12 5v14"/></svg></button>
-      <div id="activeName">Sodium</div>
+      <button id="reloadBtn" class="toolBtn" title="Muat ulang layanan aktif" aria-label="Muat ulang layanan aktif" data-i18n-title="topbar.reload" data-i18n-aria="topbar.reload"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 3v4h-4"/></svg></button>
+      <button id="notifBtn" class="toolBtn" title="Notifikasi" aria-label="Pengaturan notifikasi layanan aktif" data-i18n-title="topbar.notif" data-i18n-aria="topbar.notifAria" aria-haspopup="menu" hidden></button>
+      <button id="splitBtn" class="toolBtn" title="Tampilan split (2 / 3 / 4 panel)" aria-label="Pilih layout tampilan split" data-i18n-title="topbar.split" data-i18n-aria="topbar.splitAria" aria-haspopup="menu" aria-expanded="false" hidden><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="14" rx="2"/><path d="M12 5v14"/></svg><span id="splitCountBadge" class="splitCountBadge" hidden></span></button>
+      <div id="activeName">Ludiem</div>
     </div>
     <div id="toast" role="status" aria-live="polite" hidden></div>
     <div class="topTools">
-      <div class="zoomCtl" title="Zoom tampilan layanan">
-        <button id="zoomOut" title="Zoom out" aria-label="Perkecil zoom">−</button>
-        <button id="zoomLabel" title="Reset zoom ke 100%" aria-label="Reset zoom ke 100%">100%</button>
-        <button id="zoomIn" title="Zoom in" aria-label="Perbesar zoom">+</button>
+      <div class="zoomCtl" title="Zoom tampilan layanan" data-i18n-title="topbar.zoom">
+        <button id="zoomOut" title="Zoom out" aria-label="Perkecil zoom" data-i18n-title="topbar.zoomOut" data-i18n-aria="topbar.zoomOutAria">−</button>
+        <button id="zoomLabel" title="Reset zoom ke 100%" aria-label="Reset zoom ke 100%" data-i18n-title="topbar.zoomReset" data-i18n-aria="topbar.zoomReset">100%</button>
+        <button id="zoomIn" title="Zoom in" aria-label="Perbesar zoom" data-i18n-title="topbar.zoomIn" data-i18n-aria="topbar.zoomInAria">+</button>
       </div>
       <span id="dlPill" role="status" aria-live="polite" hidden></span>
-      <button id="muteBtn" class="toolBtn" title="Mode Senyap" aria-label="Mode Senyap" aria-haspopup="menu"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg></button>
-      <button id="inboxBtn" class="toolBtn" title="Notifikasi semua layanan" aria-label="Buka panel notifikasi semua layanan"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg><span id="inboxBadge" class="inboxBadge" hidden></span></button>
-      <button id="dlBtn" class="toolBtn" title="Unduhan" aria-label="Buka panel unduhan"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11"/><path d="m6.5 10.5 5.5 5.5 5.5-5.5"/><path d="M4.5 20h15"/></svg><svg id="dlRing" class="dlRing" viewBox="0 0 36 36" width="30" height="30" hidden aria-hidden="true"><circle class="dlRingTrack" cx="18" cy="18" r="16"/><circle id="dlRingFill" class="dlRingFill" cx="18" cy="18" r="16"/></svg><span id="dlCount" class="inboxBadge" hidden></span></button>
-      <button id="updateBtn" class="toolBtn wide" title="Periksa update Sodium">Cek update<span id="updateDot" class="updateDot" hidden></span></button>
+      <button id="muteBtn" class="toolBtn" title="Mode Senyap" aria-label="Mode Senyap" data-i18n-title="topbar.mute" data-i18n-aria="topbar.mute" aria-haspopup="menu"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg></button>
+      <button id="inboxBtn" class="toolBtn" title="Notifikasi semua layanan" aria-label="Buka panel notifikasi semua layanan" data-i18n-title="topbar.inbox" data-i18n-aria="topbar.inboxAria"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg><span id="inboxBadge" class="inboxBadge" hidden></span></button>
+      <button id="dlBtn" class="toolBtn" title="Unduhan" aria-label="Buka panel unduhan" data-i18n-title="topbar.downloads" data-i18n-aria="topbar.downloadsAria"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11"/><path d="m6.5 10.5 5.5 5.5 5.5-5.5"/><path d="M4.5 20h15"/></svg><svg id="dlRing" class="dlRing" viewBox="0 0 36 36" width="30" height="30" hidden aria-hidden="true"><circle class="dlRingTrack" cx="18" cy="18" r="16"/><circle id="dlRingFill" class="dlRingFill" cx="18" cy="18" r="16"/></svg><span id="dlCount" class="inboxBadge" hidden></span></button>
+      <button id="updateBtn" class="toolBtn wide" title="Periksa update Ludiem" data-i18n-title="topbar.checkUpdateTitle"><span data-i18n="topbar.checkUpdate">Cek update</span><span id="updateDot" class="updateDot" hidden></span></button>
       <span id="appVersion" class="appVersion"></span>
     </div>
   </header>
   <div id="linkBar" hidden>
     <span id="linkUrlText"></span>
     <div class="linkBtns">
-      <button id="linkCopy">Salin link</button>
-      <button id="linkExternal">Buka di browser</button>
-      <button id="linkClose" title="Tutup popup" aria-label="Tutup popup">✕</button>
+      <button id="linkCopy" data-i18n="link.copy">Salin link</button>
+      <button id="linkExternal" data-i18n="link.external">Buka di browser</button>
+      <button id="linkClose" title="Tutup popup" aria-label="Tutup popup" data-i18n-title="link.close" data-i18n-aria="link.close">✕</button>
     </div>
   </div>
 
-  <div id="splitDivider" role="separator" aria-orientation="vertical" aria-label="Pembatas panel split — seret, atau fokus lalu pakai tombol panah kiri/kanan untuk mengubah ukuran panel" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50" tabindex="0" hidden></div>
+  <div id="splitDivV1" class="splitDiv vert" role="separator" aria-orientation="vertical" aria-label="Pembatas panel split" data-i18n-aria="split.dividerAria" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50" tabindex="0" hidden></div>
+  <div id="splitDivV2" class="splitDiv vert" role="separator" aria-orientation="vertical" aria-label="Pembatas panel split" data-i18n-aria="split.dividerAria" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50" tabindex="0" hidden></div>
+  <div id="splitDivH" class="splitDiv horiz" role="separator" aria-orientation="horizontal" aria-label="Pembatas horizontal panel split" data-i18n-aria="split.dividerHAria" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50" tabindex="0" hidden></div>
+  <div id="splitOverlay"></div>
 
-  <div id="companionBar" hidden>
-    <span id="companionIcon"></span>
-    <span id="companionName"></span>
-    <div class="compBtns">
-      <button id="compChange" class="compBtn" aria-label="Ganti layanan pendamping">Ganti</button>
-      <button id="compClose" class="compBtn" aria-label="Tutup tampilan split">Tutup</button>
-    </div>
-  </div>
-
-  <div id="splitPicker" hidden>
-    <h2>Pilih layanan pendamping</h2>
-    <p class="muted" id="splitPickerHint">Layanan ini tampil di panel kanan, berdampingan dengan layanan utama. Matikan tampilan split dari tombol split di bar atas untuk menutup pemilih ini.</p>
-    <div id="splitGrid" class="pickerGrid"></div>
-    <div id="splitPickerFoot" class="pickerFoot" hidden>
-      <button id="splitPickCancel" class="btnGhost">Batal</button>
-    </div>
+  <div id="splitMenu" class="popMenu" role="menu" aria-label="Layout Split Screen" data-i18n-aria="split.menuTitle" hidden>
+    <div class="popTitle" data-i18n="split.menuTitle">Layout Split Screen</div>
+    <button class="popItem splitMenuItem" role="menuitemradio" aria-checked="false" data-split-layout="off"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/></svg><span data-i18n="split.layoutOff">1 Panel (Matikan Split)</span></button>
+    <button class="popItem splitMenuItem" role="menuitemradio" aria-checked="false" data-split-layout="2-col"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M12 4v16"/></svg><span data-i18n="split.layout2Col">2 Panel — Kiri &amp; Kanan</span></button>
+    <button class="popItem splitMenuItem" role="menuitemradio" aria-checked="false" data-split-layout="3-col"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16M15 4v16"/></svg><span data-i18n="split.layout3Col">3 Panel — 3 Kolom Sejajar</span></button>
+    <button class="popItem splitMenuItem" role="menuitemradio" aria-checked="false" data-split-layout="3-grid"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M12 4v16M12 12h9"/></svg><span data-i18n="split.layout3Grid">3 Panel — 1 Kiri + 2 Kanan</span></button>
+    <button class="popItem splitMenuItem" role="menuitemradio" aria-checked="false" data-split-layout="4-grid"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M12 4v16M3 12h18"/></svg><span data-i18n="split.layout4Grid">4 Panel — Grid 2×2</span></button>
   </div>
 
   <main id="welcome">
-    <div class="naTile">Na</div>
-    <h1>Sodium</h1>
-    <p class="tagline">Semua layanan chat dan sosial Anda dalam satu jendela yang ringan.</p>
+    <div class="naTile">Lu</div>
+    <h1>Ludiem</h1>
+    <p class="tagline" data-i18n="welcome.tagline">Semua layanan web, chat, dan aplikasi Windows kamu dalam satu jendela multi-panel yang ringan.</p>
     <div class="featureCards">
       <div class="fCard">
-        <div class="fIcon"><svg viewBox="0 0 24 24" width="20" height="20" fill="#f5c518" aria-hidden="true"><path d="M13 2 4.5 13.5H11L9.8 22l8.7-11.5H12L13 2z"/></svg></div>
-        <div class="fTitle">Ringan</div>
-        <p>Hanya layanan yang sedang dibuka yang berjalan. Layanan lain mati sepenuhnya, sehingga pemakaian RAM tetap rendah.</p>
+        <div class="fIcon"><svg viewBox="0 0 24 24" width="20" height="20" fill="#818cf8" aria-hidden="true"><path d="M13 2 4.5 13.5H11L9.8 22l8.7-11.5H12L13 2z"/></svg></div>
+        <div class="fTitle" data-i18n="welcome.cardLightTitle">Ringan &amp; Hemat RAM</div>
+        <p data-i18n="welcome.cardLightDesc">Hanya layanan aktif dan panel split yang berjalan. Layanan lain mati sepenuhnya sehingga RAM tetap rendah.</p>
       </div>
       <div class="fCard">
-        <div class="fIcon"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#f5c518" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 19c.6-3 2.8-4.5 5.5-4.5s4.9 1.5 5.5 4.5"/><circle cx="17" cy="9" r="2.4"/><path d="M16.2 14.6c2.2.3 3.7 1.7 4.2 4.1"/></svg></div>
-        <div class="fTitle">Banyak akun</div>
-        <p>Tambahkan layanan yang sama berkali-kali untuk akun yang berbeda, masing-masing dengan sesi masuknya sendiri.</p>
+        <div class="fIcon"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#818cf8" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M12 4v16M3 12h18"/></svg></div>
+        <div class="fTitle" data-i18n="welcome.cardMultiTitle">Split 2, 3 &amp; 4 Panel</div>
+        <p data-i18n="welcome.cardMultiDesc">Buka hingga 4 layanan web sekaligus atau tempel jendela aplikasi Windows lain langsung di dalam panel split.</p>
       </div>
       <div class="fCard">
-        <div class="fIcon"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#f5c518" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16v-5a6 6 0 1 1 12 0v5l1.5 3h-15L6 16z"/><path d="M10.3 21a1.9 1.9 0 0 0 3.4 0"/></svg></div>
-        <div class="fTitle">Notifikasi Windows</div>
-        <p>Pesan masuk tampil sebagai notifikasi Windows dari layanannya sendiri, sama seperti saat dibuka di browser.</p>
+        <div class="fIcon"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#818cf8" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16v-5a6 6 0 1 1 12 0v5l1.5 3h-15L6 16z"/><path d="M10.3 21a1.9 1.9 0 0 0 3.4 0"/></svg></div>
+        <div class="fTitle" data-i18n="welcome.cardNotifTitle">Multi-Akun &amp; Notifikasi</div>
+        <p data-i18n="welcome.cardNotifDesc">Tambahkan layanan yang sama untuk banyak akun terpisah dengan notifikasi Windows terpusat.</p>
       </div>
     </div>
-    <p class="muted welcomeHint">Pilih layanan di sidebar untuk memulai · Ctrl+1–9 untuk berpindah cepat · Alt+Space ganti cepat · Klik + untuk menambah layanan</p>
+    <p class="muted welcomeHint" data-i18n="welcome.hint">Pilih layanan di sidebar untuk memulai · Ctrl+1–9 untuk berpindah cepat · Alt+Space ganti cepat · Klik + untuk menambah layanan</p>
     <p class="muted" id="ramNote"></p>
   </main>
 
   <div id="scrim" hidden></div>
   <div id="pickerPanel" class="picker" role="dialog" aria-modal="true" aria-labelledby="pickerTitle" hidden>
     <div class="pickerHead">
-      <h2 id="pickerTitle">Pilih layanan</h2>
-      <input id="pickerSearch" placeholder="Cari layanan…" aria-label="Cari layanan"/>
+      <h2 id="pickerTitle" data-i18n="picker.title">Pilih layanan</h2>
+      <input id="pickerSearch" placeholder="Cari layanan…" aria-label="Cari layanan" data-i18n-placeholder="picker.searchPlaceholder" data-i18n-aria="picker.searchAria"/>
     </div>
     <div id="pickerGrid" class="pickerGrid"></div>
     <div class="pickerCustom">
-      <h3>Atau tambah custom URL</h3>
+      <h3 data-i18n="picker.customHeading">Atau tambah custom URL</h3>
       <div class="customRow">
-        <input id="cName" placeholder="Nama, mis. WhatsApp 2" aria-label="Nama layanan"/>
-        <input id="cUrl" type="url" spellcheck="false" placeholder="https://…" aria-label="Alamat URL layanan"/>
-        <button id="cUploadBtn" class="btnGhost" title="Upload gambar ikon (.jpg / .jpeg / .png / .ico)">Upload ikon</button>
-        <img id="cIconPreview" class="iconPreview" title="Klik untuk membatalkan gambar" alt="Pratinjau ikon layanan" tabindex="0" role="button" aria-label="Batalkan gambar ikon" hidden/>
+        <input id="cName" placeholder="Nama, mis. WhatsApp 2" aria-label="Nama layanan" data-i18n-placeholder="picker.namePlaceholder" data-i18n-aria="picker.nameAria"/>
+        <input id="cUrl" type="url" spellcheck="false" placeholder="https://…" aria-label="Alamat URL layanan" data-i18n-placeholder="picker.urlPlaceholder" data-i18n-aria="picker.urlAria"/>
+        <button id="cUploadBtn" class="btnGhost" title="Upload gambar ikon (.jpg / .jpeg / .png / .ico)" data-i18n="picker.uploadIcon" data-i18n-title="picker.uploadIconTitle">Upload ikon</button>
+        <img id="cIconPreview" class="iconPreview" title="Klik untuk membatalkan gambar" alt="Pratinjau ikon layanan" data-i18n-title="picker.previewTitle" data-i18n-alt="picker.previewAlt" data-i18n-aria="picker.previewAria" tabindex="0" role="button" aria-label="Batalkan gambar ikon" hidden/>
         <input id="cIconFile" type="file" accept=".jpg,.jpeg,.png,.ico,image/jpeg,image/png,image/x-icon" hidden/>
-        <button id="customAdd" class="btnPrimary">Tambah custom</button>
+        <button id="customAdd" class="btnPrimary" data-i18n="picker.addCustom">Tambah custom</button>
       </div>
       <p id="customErr" class="mgWarn" hidden></p>
       <div id="customGlyphs" class="glyphGrid"></div>
     </div>
     <div class="pickerFoot">
-      <button id="pickerSkip" class="btnGhost">Lewati</button>
+      <button id="pickerSkip" class="btnGhost" data-i18n="picker.skip">Lewati</button>
     </div>
   </div>
 
 <div id="ctxPanel" class="picker" hidden>
-    <h2 id="ctxTitle">Layanan</h2>
+    <h2 id="ctxTitle" data-i18n="ctx.defaultTitle">Layanan</h2>
     <div class="panelBtns col">
-      <button id="ctxPin" class="btnPrimary">Pin (tetap hidup buat notif)</button>
-      <button id="ctxSplit" class="btnGhost">Buka di panel kanan</button>
-      <button id="ctxDisable" class="btnGhost">Nonaktifkan layanan</button>
-      <button id="ctxManage" class="btnGhost">Kelola layanan</button>
-      <button id="ctxAdblock" class="btnGhost" hidden>Adblock YouTube</button>
+      <button id="ctxPin" class="btnPrimary" data-i18n="ctx.pin">Pin (tetap hidup buat notif)</button>
+      <button id="ctxSplit" class="btnGhost" data-i18n="ctx.split">Buka di panel kanan</button>
+      <button id="ctxDisable" class="btnGhost" data-i18n="ctx.disableShort">Nonaktifkan layanan</button>
+      <button id="ctxManage" class="btnGhost" data-i18n="ctx.manage">Kelola layanan</button>
+      <button id="ctxAdblock" class="btnGhost" data-i18n="ctx.adblock" hidden>Adblock YouTube</button>
     </div>
   </div>
 
-  <div id="notifMenu" class="popMenu" role="menu" aria-label="Notifikasi layanan ini" hidden>
-    <div class="popTitle">Notifikasi layanan ini</div>
-    <button class="popItem" role="menuitemradio" aria-checked="false" data-notif-mode="allow"><span class="popDot"></span>Izinkan</button>
-    <button class="popItem" role="menuitemradio" aria-checked="false" data-notif-mode="default"><span class="popDot"></span>Ikuti bawaan</button>
-    <button class="popItem" role="menuitemradio" aria-checked="false" data-notif-mode="deny"><span class="popDot"></span>Tolak</button>
+  <div id="notifMenu" class="popMenu" role="menu" aria-label="Notifikasi layanan ini" data-i18n-aria="notif.menuTitle" hidden>
+    <div class="popTitle" data-i18n="notif.menuTitle">Notifikasi layanan ini</div>
+    <button class="popItem" role="menuitemradio" aria-checked="false" data-notif-mode="allow"><span class="popDot"></span><span data-i18n="notif.allow">Izinkan</span></button>
+    <button class="popItem" role="menuitemradio" aria-checked="false" data-notif-mode="default"><span class="popDot"></span><span data-i18n="notif.default">Ikuti bawaan</span></button>
+    <button class="popItem" role="menuitemradio" aria-checked="false" data-notif-mode="deny"><span class="popDot"></span><span data-i18n="notif.deny">Tolak</span></button>
   </div>
 
-  <div id="muteMenu" class="popMenu" role="menu" aria-label="Mode Senyap" hidden>
-    <div class="popTitle" id="muteMenuTitle">Mode Senyap</div>
-    <button class="popItem" role="menuitem" data-mute-dur="30">30 menit</button>
-    <button class="popItem" role="menuitem" data-mute-dur="60">1 jam</button>
-    <button class="popItem" role="menuitem" data-mute-dur="120">2 jam</button>
-    <button class="popItem" role="menuitem" data-mute-dur="morning">Sampai besok pagi (07.00)</button>
-    <button class="popItem" role="menuitem" data-mute-dur="on">Sampai dimatikan</button>
-    <button class="popItem" role="menuitem" id="muteEndItem" hidden>Akhiri sekarang</button>
+  <div id="muteMenu" class="popMenu" role="menu" aria-label="Mode Senyap" data-i18n-aria="mute.title" hidden>
+    <div class="popTitle" id="muteMenuTitle" data-i18n="mute.title">Mode Senyap</div>
+    <button class="popItem" role="menuitem" data-mute-dur="30" data-i18n="mute.dur30">30 menit</button>
+    <button class="popItem" role="menuitem" data-mute-dur="60" data-i18n="mute.dur60">1 jam</button>
+    <button class="popItem" role="menuitem" data-mute-dur="120" data-i18n="mute.dur120">2 jam</button>
+    <button class="popItem" role="menuitem" data-mute-dur="morning" data-i18n="mute.durMorning">Sampai besok pagi (07.00)</button>
+    <button class="popItem" role="menuitem" data-mute-dur="on" data-i18n="mute.durOn">Sampai dimatikan</button>
+    <button class="popItem" role="menuitem" id="muteEndItem" data-i18n="mute.endNow" hidden>Akhiri sekarang</button>
   </div>
 
   <div id="settingsPanel" class="picker" hidden role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
     <div class="pickerHead">
-      <h2 id="settingsTitle">Pengaturan</h2>
-      <button id="settingsClose" class="toolBtn" title="Tutup pengaturan" aria-label="Tutup pengaturan"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+      <h2 id="settingsTitle" data-i18n="settings.title">Pengaturan</h2>
+      <button id="settingsClose" class="toolBtn" title="Tutup pengaturan" aria-label="Tutup pengaturan" data-i18n-title="settings.close" data-i18n-aria="settings.close"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
     </div>
     <div class="settingsBody">
-      <div class="settingsNav" role="tablist" aria-label="Seksi pengaturan" aria-orientation="vertical">
-        <button type="button" class="setNavItem" role="tab" id="setTab-layanan" data-section="layanan" aria-controls="secLayanan" aria-selected="false" tabindex="-1"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>Layanan</button>
-        <button type="button" class="setNavItem" role="tab" id="setTab-umum" data-section="umum" aria-controls="secUmum" aria-selected="false" tabindex="-1"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>Umum</button>
-        <button type="button" class="setNavItem" role="tab" id="setTab-keamanan" data-section="keamanan" aria-controls="secKeamanan" aria-selected="false" tabindex="-1"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>Keamanan</button>
-        <button type="button" class="setNavItem" role="tab" id="setTab-tampilan" data-section="tampilan" aria-controls="secTampilan" aria-selected="false" tabindex="-1"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>Tampilan</button>
-        <button type="button" class="setNavItem" role="tab" id="setTab-adblock" data-section="adblock" aria-controls="secAdblock" aria-selected="false" tabindex="-1"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>Adblock</button>
-        <button type="button" class="setNavItem" role="tab" id="setTab-data" data-section="data" aria-controls="secData" aria-selected="false" tabindex="-1"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>Data &amp; Tentang</button>
+      <div class="settingsNav" role="tablist" aria-label="Seksi pengaturan" data-i18n-aria="settings.navAria" aria-orientation="vertical">
+        <button type="button" class="setNavItem" role="tab" id="setTab-layanan" data-section="layanan" aria-controls="secLayanan" aria-selected="false" tabindex="-1"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg><span data-i18n="settings.tabServices">Layanan</span></button>
+        <button type="button" class="setNavItem" role="tab" id="setTab-umum" data-section="umum" aria-controls="secUmum" aria-selected="false" tabindex="-1"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg><span data-i18n="settings.tabGeneral">Umum</span></button>
+        <button type="button" class="setNavItem" role="tab" id="setTab-keamanan" data-section="keamanan" aria-controls="secKeamanan" aria-selected="false" tabindex="-1"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg><span data-i18n="settings.tabSecurity">Keamanan</span></button>
+        <button type="button" class="setNavItem" role="tab" id="setTab-tampilan" data-section="tampilan" aria-controls="secTampilan" aria-selected="false" tabindex="-1"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg><span data-i18n="settings.tabAppearance">Tampilan</span></button>
+        <button type="button" class="setNavItem" role="tab" id="setTab-adblock" data-section="adblock" aria-controls="secAdblock" aria-selected="false" tabindex="-1"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg><span data-i18n="settings.tabAdblock">Adblock</span></button>
+        <button type="button" class="setNavItem" role="tab" id="setTab-data" data-section="data" aria-controls="secData" aria-selected="false" tabindex="-1"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg><span data-i18n="settings.tabData">Data &amp; Tentang</span></button>
       </div>
       <div class="settingsContent">
         <section id="secLayanan" class="setSection" data-section="layanan" role="tabpanel" aria-labelledby="setTab-layanan" hidden>
           <div class="setSecHead">
-            <h3>Layanan</h3>
-            <button id="manageAdd" class="btnPrimary">Tambah layanan</button>
+            <h3 data-i18n="settings.tabServices">Layanan</h3>
+            <button id="manageAdd" class="btnPrimary" data-i18n="sidebar.add">Tambah layanan</button>
           </div>
           <div id="manageList" class="manageList"></div>
         </section>
         <section id="secUmum" class="setSection" data-section="umum" role="tabpanel" aria-labelledby="setTab-umum" hidden>
-          <h3>Umum</h3>
+          <h3 data-i18n="settings.tabGeneral">Umum</h3>
           <div class="setScroll">
             <div class="setGroup" data-group="hidup" data-open="false">
-              <button type="button" class="setLabel setGroupHead" aria-expanded="false" aria-controls="sgBody-hidup"><span class="setGroupChev" aria-hidden="true"></span>Hidup bareng</button>
+              <button type="button" class="setLabel setGroupHead" aria-expanded="false" aria-controls="sgBody-hidup"><span class="setGroupChev" aria-hidden="true"></span><span data-i18n="settings.general.maxAlive">Hidup bareng</span></button>
               <div class="setGroupBody" id="sgBody-hidup"><div class="setGroupInner">
               <label class="setRow">
-                <select id="maxAlive" aria-label="Jumlah layanan yang boleh hidup bersamaan">
+                <select id="maxAlive" aria-label="Jumlah layanan yang boleh hidup bersamaan" data-i18n-aria="settings.general.maxAliveAria">
                   <option value="1">1</option>
                   <option value="2">2</option>
                   <option value="3">3</option>
@@ -184,24 +178,24 @@
                   <option value="0">∞</option>
                 </select>
               </label>
-              <p class="setHelp">Menurunkan batas akan langsung menutup layanan yang melebihi batas — termasuk yang sedang memutar audio atau punya draf pesan yang belum terkirim.</p>
+              <p class="setHelp" data-i18n="settings.general.maxAliveHelp">Menurunkan batas akan langsung menutup layanan yang melebihi batas — termasuk yang sedang memutar audio atau punya draf pesan yang belum terkirim.</p>
             </div></div>
             </div>
             <div class="setGroup" data-group="ram" data-open="false">
-              <button type="button" class="setLabel setGroupHead" aria-expanded="false" aria-controls="sgBody-ram"><span class="setGroupChev" aria-hidden="true"></span>Bebaskan RAM</button>
+              <button type="button" class="setLabel setGroupHead" aria-expanded="false" aria-controls="sgBody-ram"><span class="setGroupChev" aria-hidden="true"></span><span data-i18n="settings.general.freeRam">Bebaskan RAM</span></button>
               <div class="setGroupBody" id="sgBody-ram"><div class="setGroupInner">
               <div class="setRow">
-                <button id="freeRamBtn" class="btnGhost">Bebaskan RAM</button>
+                <button id="freeRamBtn" class="btnGhost" data-i18n="settings.general.freeRam">Bebaskan RAM</button>
               </div>
-              <p class="setHelp">Menutup semua layanan yang hidup kecuali yang sedang dibuka, yang di-pin, yang sedang mengunduh, dan pasangan split. Sesi login tetap tersimpan; layanan yang ditutup dibuka lagi dalam 1-3 detik saat dipilih.</p>
+              <p class="setHelp" data-i18n="settings.general.freeRamHelp">Menutup semua layanan yang hidup kecuali yang sedang dibuka, yang di-pin, yang sedang mengunduh, dan pasangan split. Sesi login tetap tersimpan; layanan yang ditutup dibuka lagi dalam 1-3 detik saat dipilih.</p>
             </div></div>
             </div>
             <div class="setGroup" data-group="zoom" data-open="false">
-              <button type="button" class="setLabel setGroupHead" aria-expanded="false" aria-controls="sgBody-zoom"><span class="setGroupChev" aria-hidden="true"></span>Zoom bawaan</button>
+              <button type="button" class="setLabel setGroupHead" aria-expanded="false" aria-controls="sgBody-zoom"><span class="setGroupChev" aria-hidden="true"></span><span data-i18n="settings.general.defaultZoom">Zoom bawaan</span></button>
               <div class="setGroupBody" id="sgBody-zoom"><div class="setGroupInner">
-              <p class="setHelp">Layanan yang zoom-nya sudah diatur lewat kontrol zoom di bar atas tidak berubah.</p>
+              <p class="setHelp" data-i18n="settings.general.defaultZoomHelp">Layanan yang zoom-nya sudah diatur lewat kontrol zoom di bar atas tidak berubah.</p>
               <label class="setRow">
-                <select id="defaultZoomSel" aria-label="Zoom bawaan untuk layanan baru">
+                <select id="defaultZoomSel" aria-label="Zoom bawaan untuk layanan baru" data-i18n-aria="settings.general.defaultZoomAria">
                   <option value="0.5">50%</option>
                   <option value="0.6">60%</option>
                   <option value="0.7">70%</option>
@@ -218,115 +212,121 @@
             </div></div>
             </div>
             <div class="setGroup" data-group="senyap" data-open="false">
-              <button type="button" class="setLabel setGroupHead" aria-expanded="false" aria-controls="sgBody-senyap"><span class="setGroupChev" aria-hidden="true"></span>Mode Senyap</button>
+              <button type="button" class="setLabel setGroupHead" aria-expanded="false" aria-controls="sgBody-senyap"><span class="setGroupChev" aria-hidden="true"></span><span data-i18n="mute.title">Mode Senyap</span></button>
               <div class="setGroupBody" id="sgBody-senyap"><div class="setGroupInner">
-              <p class="statusPill" id="muteStatus">Nonaktif</p>
+              <p class="statusPill" id="muteStatus" data-i18n="mute.statusOff">Nonaktif</p>
               <div class="setRow muteRow">
-                <select id="muteDurSel" aria-label="Durasi Mode Senyap manual">
-                  <option value="30">30 menit</option>
-                  <option value="60">1 jam</option>
-                  <option value="120">2 jam</option>
-                  <option value="morning">Sampai besok pagi (07.00)</option>
-                  <option value="on">Sampai dimatikan</option>
+                <select id="muteDurSel" aria-label="Durasi Mode Senyap manual" data-i18n-aria="mute.durAria">
+                  <option value="30" data-i18n="mute.dur30">30 menit</option>
+                  <option value="60" data-i18n="mute.dur60">1 jam</option>
+                  <option value="120" data-i18n="mute.dur120">2 jam</option>
+                  <option value="morning" data-i18n="mute.durMorning">Sampai besok pagi (07.00)</option>
+                  <option value="on" data-i18n="mute.durOn">Sampai dimatikan</option>
                 </select>
-                <button id="muteStartBtn" class="btnGhost">Senyapkan</button>
-                <button id="muteStopBtn" class="btnGhost" hidden>Akhiri sekarang</button>
+                <button id="muteStartBtn" class="btnGhost" data-i18n="mute.startBtn">Senyapkan</button>
+                <button id="muteStopBtn" class="btnGhost" data-i18n="mute.endNow" hidden>Akhiri sekarang</button>
               </div>
               <div class="muteSched">
-                <label class="mgSetItem"><span>Jadwal Tenang</span><input type="checkbox" id="muteSchedOn"/><span class="switchVisual" aria-hidden="true"></span></label>
+                <label class="mgSetItem"><span data-i18n="mute.schedTitle">Jadwal Tenang</span><input type="checkbox" id="muteSchedOn"/><span class="switchVisual" aria-hidden="true"></span></label>
                 <div class="setRow muteRow">
-                  <input type="time" id="muteSchedStart" aria-label="Jam mulai Jadwal Tenang"/>
+                  <input type="time" id="muteSchedStart" aria-label="Jam mulai Jadwal Tenang" data-i18n-aria="mute.schedStartAria"/>
                   <span class="muteTimeSep">–</span>
-                  <input type="time" id="muteSchedEnd" aria-label="Jam selesai Jadwal Tenang"/>
-                  <select id="muteSchedDays" aria-label="Hari Jadwal Tenang">
-                    <option value="everyday">Setiap hari</option>
-                    <option value="weekdays">Hari kerja</option>
-                    <option value="weekend">Akhir pekan</option>
-                    <option value="custom">Pilih hari…</option>
+                  <input type="time" id="muteSchedEnd" aria-label="Jam selesai Jadwal Tenang" data-i18n-aria="mute.schedEndAria"/>
+                  <select id="muteSchedDays" aria-label="Hari Jadwal Tenang" data-i18n-aria="mute.schedDaysAria">
+                    <option value="everyday" data-i18n="mute.daysEveryday">Setiap hari</option>
+                    <option value="weekdays" data-i18n="mute.daysWeekdays">Hari kerja</option>
+                    <option value="weekend" data-i18n="mute.daysWeekend">Akhir pekan</option>
+                    <option value="custom" data-i18n="mute.daysCustom">Pilih hari…</option>
                   </select>
                 </div>
                 <div class="muteDays" id="muteSchedCustom" hidden>
-                  <label><input type="checkbox" data-mute-day="1"/> Sen</label>
-                  <label><input type="checkbox" data-mute-day="2"/> Sel</label>
-                  <label><input type="checkbox" data-mute-day="3"/> Rab</label>
-                  <label><input type="checkbox" data-mute-day="4"/> Kam</label>
-                  <label><input type="checkbox" data-mute-day="5"/> Jum</label>
-                  <label><input type="checkbox" data-mute-day="6"/> Sab</label>
-                  <label><input type="checkbox" data-mute-day="0"/> Min</label>
+                  <label><input type="checkbox" data-mute-day="1"/> <span data-i18n="mute.dayMon">Sen</span></label>
+                  <label><input type="checkbox" data-mute-day="2"/> <span data-i18n="mute.dayTue">Sel</span></label>
+                  <label><input type="checkbox" data-mute-day="3"/> <span data-i18n="mute.dayWed">Rab</span></label>
+                  <label><input type="checkbox" data-mute-day="4"/> <span data-i18n="mute.dayThu">Kam</span></label>
+                  <label><input type="checkbox" data-mute-day="5"/> <span data-i18n="mute.dayFri">Jum</span></label>
+                  <label><input type="checkbox" data-mute-day="6"/> <span data-i18n="mute.daySat">Sab</span></label>
+                  <label><input type="checkbox" data-mute-day="0"/> <span data-i18n="mute.daySun">Min</span></label>
                 </div>
               </div>
-              <p class="muted muteNote">Catatan: layanan yang izin notifikasinya sudah terlanjur diberikan — misalnya WhatsApp — bisa tetap memunculkan pemberitahuan Windows sampai layanannya dimuat ulang.</p>
+              <p class="muted muteNote" data-i18n="mute.note">Catatan: layanan yang izin notifikasinya sudah terlanjur diberikan — misalnya WhatsApp — bisa tetap memunculkan pemberitahuan Windows sampai layanannya dimuat ulang.</p>
             </div></div>
             </div>
           </div>
         </section>
         <section id="secKeamanan" class="setSection" data-section="keamanan" role="tabpanel" aria-labelledby="setTab-keamanan" hidden>
-          <h3>Keamanan</h3>
+          <h3 data-i18n="settings.tabSecurity">Keamanan</h3>
           <div class="setScroll">
             <div class="setGroup" data-group="kunci" data-open="false" id="lockGroup">
-              <button type="button" class="setLabel setGroupHead" aria-expanded="false" aria-controls="sgBody-kunci"><span class="setGroupChev" aria-hidden="true"></span>Kunci Aplikasi</button>
+              <button type="button" class="setLabel setGroupHead" aria-expanded="false" aria-controls="sgBody-kunci"><span class="setGroupChev" aria-hidden="true"></span><span data-i18n="settings.security.lockGroup">Kunci Aplikasi</span></button>
               <div class="setGroupBody" id="sgBody-kunci"><div class="setGroupInner">
-              <label class="mgSetItem"><span>Kunci aplikasi dengan PIN</span><input type="checkbox" id="lockOnToggle"/><span class="switchVisual" aria-hidden="true"></span></label>
+              <label class="mgSetItem"><span data-i18n="settings.security.lockPinToggle">Kunci aplikasi dengan PIN</span><input type="checkbox" id="lockOnToggle"/><span class="switchVisual" aria-hidden="true"></span></label>
               <div id="lockControls" hidden>
                 <div class="setRow lockBtnRow">
-                  <button id="lockChangeBtn" class="btnGhost">Ubah PIN</button>
-                  <button id="lockNowBtn" class="btnGhost">Kunci sekarang</button>
+                  <button id="lockChangeBtn" class="btnGhost" data-i18n="settings.security.changePin">Ubah PIN</button>
+                  <button id="lockNowBtn" class="btnGhost" data-i18n="settings.security.lockNow">Kunci sekarang</button>
                 </div>
-                <label class="mgSetItem"><span>Kunci otomatis saat tidak aktif</span>
-                  <select id="lockAutoSel" aria-label="Kunci otomatis setelah tidak aktif selama">
-                    <option value="0">Nonaktif</option>
-                    <option value="1">1 menit</option>
-                    <option value="5">5 menit</option>
-                    <option value="15">15 menit</option>
-                    <option value="30">30 menit</option>
-                    <option value="60">60 menit</option>
+                <label class="mgSetItem"><span data-i18n="settings.security.autoLock">Kunci otomatis saat tidak aktif</span>
+                  <select id="lockAutoSel" aria-label="Kunci otomatis setelah tidak aktif selama" data-i18n-aria="settings.security.autoLockAria">
+                    <option value="0" data-i18n="settings.security.autoOff">Nonaktif</option>
+                    <option value="1" data-i18n="settings.security.auto1">1 menit</option>
+                    <option value="5" data-i18n="settings.security.auto5">5 menit</option>
+                    <option value="15" data-i18n="settings.security.auto15">15 menit</option>
+                    <option value="30" data-i18n="settings.security.auto30">30 menit</option>
+                    <option value="60" data-i18n="settings.security.auto60">60 menit</option>
                   </select>
                 </label>
-                <label class="mgSetItem"><span>Kunci aktif</span>
-                  <select id="lockTriggerSel" aria-label="Kapan kunci aktif">
-                    <option value="startup">Saat aplikasi dibuka lagi</option>
-                    <option value="idle">Setelah tidak aktif</option>
+                <label class="mgSetItem"><span data-i18n="settings.security.trigger">Kunci aktif</span>
+                  <select id="lockTriggerSel" aria-label="Kapan kunci aktif" data-i18n-aria="settings.security.triggerAria">
+                    <option value="startup" data-i18n="settings.security.triggerStartup">Saat aplikasi dibuka lagi</option>
+                    <option value="idle" data-i18n="settings.security.triggerIdle">Setelah tidak aktif</option>
                   </select>
                 </label>
                 <p class="setHelp" id="lockTriggerNote" hidden></p>
-                <label class="mgSetItem"><span>Buka dengan Windows Hello</span><input type="checkbox" id="lockHelloToggle"/><span class="switchVisual" aria-hidden="true"></span></label>
+                <label class="mgSetItem"><span data-i18n="settings.security.helloToggle">Buka dengan Windows Hello</span><input type="checkbox" id="lockHelloToggle"/><span class="switchVisual" aria-hidden="true"></span></label>
                 <p class="setHelp" id="lockHelloNote" hidden></p>
-                <p class="setHelp">Lupa PIN? Bila Windows Hello aktif, buka kunci dengan Hello lalu atur PIN baru di sini. Bila tidak, satu-satunya jalan adalah mengatur ulang dari luar aplikasi: tutup Sodium, buka berkas <b>config.json</b> di folder data aplikasi (<b>%APPDATA%\id.sodium.desktop</b>), hapus kunci <b>sodium.lock</b>, lalu buka Sodium lagi — kunci menjadi nonaktif dan sesi login semua layanan tetap utuh, karena sesi tersimpan di folder profil masing-masing, bukan di berkas itu.</p>
+                <p class="setHelp"><span data-i18n="settings.security.forgotPart1">Lupa PIN? Bila Windows Hello aktif, buka kunci dengan Hello lalu atur PIN baru di sini. Bila tidak, satu-satunya jalan adalah mengatur ulang dari luar aplikasi: tutup Ludiem, buka berkas </span><b>config.json</b><span data-i18n="settings.security.forgotPart2"> di folder data aplikasi (</span><b>%APPDATA%\id.ludiem.desktop</b><span data-i18n="settings.security.forgotPart3">), hapus kunci </span><b>sodium.lock</b><span data-i18n="settings.security.forgotPart4">, lalu buka Ludiem lagi — kunci menjadi nonaktif dan sesi login semua layanan tetap utuh, karena sesi tersimpan di folder profil masing-masing, bukan di berkas itu.</span></p>
               </div>
               <div id="lockPinForm" class="pinFormBox" hidden>
                 <div class="setRow lockPinRow">
-                  <input id="lockOldPin" type="password" inputmode="numeric" autocomplete="off" maxlength="6" placeholder="PIN lama" aria-label="PIN lama" hidden/>
-                  <input id="lockNewPin" type="password" inputmode="numeric" autocomplete="off" maxlength="6" placeholder="PIN baru (4–6 digit)" aria-label="PIN baru"/>
-                  <input id="lockNewPin2" type="password" inputmode="numeric" autocomplete="off" maxlength="6" placeholder="Ulangi PIN baru" aria-label="Ulangi PIN baru"/>
+                  <input id="lockOldPin" type="password" inputmode="numeric" autocomplete="off" maxlength="6" placeholder="PIN lama" aria-label="PIN lama" data-i18n-placeholder="settings.security.oldPinPlaceholder" data-i18n-aria="settings.security.oldPinPlaceholder" hidden/>
+                  <input id="lockNewPin" type="password" inputmode="numeric" autocomplete="off" maxlength="6" placeholder="PIN baru (4–6 digit)" aria-label="PIN baru" data-i18n-placeholder="settings.security.newPinPlaceholder" data-i18n-aria="settings.security.newPinAria"/>
+                  <input id="lockNewPin2" type="password" inputmode="numeric" autocomplete="off" maxlength="6" placeholder="Ulangi PIN baru" aria-label="Ulangi PIN baru" data-i18n-placeholder="settings.security.repeatPinPlaceholder" data-i18n-aria="settings.security.repeatPinPlaceholder"/>
                 </div>
                 <p class="mgWarn" id="lockFormErr" hidden></p>
                 <div class="setRow lockBtnRow">
-                  <button id="lockFormSave" class="btnPrimary">Simpan</button>
-                  <button id="lockFormCancel" class="btnGhost">Batal</button>
+                  <button id="lockFormSave" class="btnPrimary" data-i18n="common.save">Simpan</button>
+                  <button id="lockFormCancel" class="btnGhost" data-i18n="common.cancel">Batal</button>
                 </div>
               </div>
-              <p class="muted lockNote">Ini bukan enkripsi — sesi login tiap layanan tersimpan di folder profil di perangkat ini dan tetap bisa dibaca siapa pun yang punya akses ke berkas PC. PIN tidak pernah disimpan.</p>
+              <p class="muted lockNote" data-i18n="settings.security.note">Ini bukan enkripsi — sesi login tiap layanan tersimpan di folder profil di perangkat ini dan tetap bisa dibaca siapa pun yang punya akses ke berkas PC. PIN tidak pernah disimpan.</p>
             </div></div>
             </div>
           </div>
         </section>
         <section id="secTampilan" class="setSection" data-section="tampilan" role="tabpanel" aria-labelledby="setTab-tampilan" hidden>
-          <h3>Tampilan</h3>
+          <h3 data-i18n="settings.tabAppearance">Tampilan</h3>
           <div class="setScroll">
             <div class="setCard">
             <div class="mgSettings">
-              <label class="mgSetItem"><span>Tampilkan nama di ikon sidebar</span><input type="checkbox" id="showNamesToggle"/><span class="switchVisual" aria-hidden="true"></span></label>
-              <label class="mgSetItem"><span>Ukuran ikon</span>
-                <select id="iconSizeSel" aria-label="Ukuran ikon sidebar">
-                  <option value="40">Kecil</option>
-                  <option value="48">Sedang</option>
-                  <option value="56">Besar</option>
+              <label class="mgSetItem"><span data-i18n="settings.appearance.showNames">Tampilkan nama di ikon sidebar</span><input type="checkbox" id="showNamesToggle"/><span class="switchVisual" aria-hidden="true"></span></label>
+              <label class="mgSetItem"><span data-i18n="settings.appearance.iconSize">Ukuran ikon</span>
+                <select id="iconSizeSel" aria-label="Ukuran ikon sidebar" data-i18n-aria="settings.appearance.iconSizeAria">
+                  <option value="40" data-i18n="settings.appearance.sizeSmall">Kecil</option>
+                  <option value="48" data-i18n="settings.appearance.sizeMedium">Sedang</option>
+                  <option value="56" data-i18n="settings.appearance.sizeLarge">Besar</option>
                 </select>
               </label>
-              <label class="mgSetItem"><span>Tema</span>
-                <select id="themeSel" aria-label="Tema tampilan">
-                  <option value="obsidian">Obsidian Na</option>
+              <label class="mgSetItem"><span data-i18n="settings.appearance.theme">Tema</span>
+                <select id="themeSel" aria-label="Tema tampilan" data-i18n-aria="settings.appearance.themeAria">
+                  <option value="obsidian">Obsidian Lu</option>
                   <option value="glass">Glass</option>
+                </select>
+              </label>
+              <label class="mgSetItem"><span data-i18n="settings.appearance.language">Bahasa</span>
+                <select id="langSel" aria-label="Bahasa tampilan" data-i18n-aria="settings.appearance.languageAria">
+                  <option value="id">Bahasa Indonesia</option>
+                  <option value="en">English</option>
                 </select>
               </label>
             </div>
@@ -334,60 +334,61 @@
           </div>
         </section>
         <section id="secAdblock" class="setSection" data-section="adblock" role="tabpanel" aria-labelledby="setTab-adblock" hidden>
-          <h3>Adblock</h3>
+          <h3 data-i18n="settings.tabAdblock">Adblock</h3>
           <div class="setScroll">
             <div class="setCard">
-            <label class="mgSetItem adblockToggleRow"><input type="checkbox" id="adblockToggle"/><span>Adblock aktif untuk layanan YouTube</span><span class="switchVisual" aria-hidden="true"></span></label>
-            <div class="setRow"><span>Versi skrip</span><strong id="adblockVersion">-</strong></div>
-            <div class="setRow"><span>Terakhir dicek</span><strong id="adblockChecked">-</strong></div>
-            <p class="muted">Tidak 100%: sebagian iklan datang dari domain yang sama dengan videonya. Perubahan berlaku untuk layanan YouTube yang dibuka setelah ini.</p>
+            <label class="mgSetItem adblockToggleRow"><input type="checkbox" id="adblockToggle"/><span data-i18n="settings.adblock.enable">Adblock aktif untuk layanan YouTube</span><span class="switchVisual" aria-hidden="true"></span></label>
+            <div class="setRow"><span data-i18n="settings.adblock.scriptVersion">Versi skrip</span><strong id="adblockVersion">-</strong></div>
+            <div class="setRow"><span data-i18n="settings.adblock.lastChecked">Terakhir dicek</span><strong id="adblockChecked">-</strong></div>
+            <p class="muted" data-i18n="settings.adblock.note">Tidak 100%: sebagian iklan datang dari domain yang sama dengan videonya. Perubahan berlaku untuk layanan YouTube yang dibuka setelah ini.</p>
             <div class="setBtnRow">
-              <button id="adblockCheckBtn" class="btnGhost">Periksa update</button>
+              <button id="adblockCheckBtn" class="btnGhost" data-i18n="settings.adblock.checkBtn">Periksa update</button>
             </div>
             </div>
           </div>
         </section>
         <section id="secData" class="setSection" data-section="data" role="tabpanel" aria-labelledby="setTab-data" hidden>
-          <h3>Data &amp; Tentang</h3>
+          <h3 data-i18n="settings.tabData">Data &amp; Tentang</h3>
           <div class="setScroll">
-            <div class="dataRow"><span>Versi</span><strong id="settingsVersion">Sodium</strong></div>
+            <div class="dataRow"><span data-i18n="settings.data.version">Versi</span><strong id="settingsVersion">Ludiem</strong></div>
             <div class="setGroup" data-group="pembaruan" data-open="false">
-              <button type="button" class="setLabel setGroupHead" aria-expanded="false" aria-controls="sgBody-pembaruan"><span class="setGroupChev" aria-hidden="true"></span>Pembaruan</button>
+              <button type="button" class="setLabel setGroupHead" aria-expanded="false" aria-controls="sgBody-pembaruan"><span class="setGroupChev" aria-hidden="true"></span><span data-i18n="settings.data.updates">Pembaruan</span></button>
               <div class="setGroupBody" id="sgBody-pembaruan"><div class="setGroupInner">
               <div class="setBtnRow">
-                <button id="settingsUpdateBtn" class="btnGhost">Cek pembaruan</button>
+                <button id="settingsUpdateBtn" class="btnGhost" data-i18n="settings.data.checkUpdates">Cek pembaruan</button>
               </div>
+              <p id="settingsUpdateStatus" class="setHelp" hidden></p>
             </div></div>
             </div>
             <div class="setGroup" data-group="konfigurasi" data-open="false">
-              <button type="button" class="setLabel setGroupHead" aria-expanded="false" aria-controls="sgBody-konfigurasi"><span class="setGroupChev" aria-hidden="true"></span>Konfigurasi</button>
+              <button type="button" class="setLabel setGroupHead" aria-expanded="false" aria-controls="sgBody-konfigurasi"><span class="setGroupChev" aria-hidden="true"></span><span data-i18n="settings.data.config">Konfigurasi</span></button>
               <div class="setGroupBody" id="sgBody-konfigurasi"><div class="setGroupInner">
-              <p class="setHelp">Sesi login di tiap layanan tidak ikut — login tersimpan di folder profil masing-masing layanan di perangkat ini.</p>
+              <p class="setHelp" data-i18n="settings.data.configHelp">Sesi login di tiap layanan tidak ikut — login tersimpan di folder profil masing-masing layanan di perangkat ini.</p>
               <div class="setBtnRow">
-                <button id="exportBtn" class="btnGhost">Ekspor</button>
-                <button id="importBtn" class="btnGhost">Impor</button>
-                <button id="restoreBackupBtn" class="btnGhost">Pulihkan cadangan sebelum impor</button>
+                <button id="exportBtn" class="btnGhost" data-i18n="settings.data.export">Ekspor</button>
+                <button id="importBtn" class="btnGhost" data-i18n="settings.data.import">Impor</button>
+                <button id="restoreBackupBtn" class="btnGhost" data-i18n="settings.data.restoreBackup">Pulihkan cadangan sebelum impor</button>
               </div>
             </div></div>
             </div>
-            <p class="setHelp">Sodium adalah aplikasi independen. WhatsApp, YouTube, dan nama serta logo layanan lain adalah merek dagang pemiliknya masing-masing dan tidak berafiliasi dengan Sodium.</p>
+            <p class="setHelp" data-i18n="settings.data.trademark">Ludiem adalah aplikasi independen. WhatsApp, YouTube, dan nama serta logo layanan lain adalah merek dagang pemiliknya masing-masing dan tidak berafiliasi dengan Ludiem.</p>
           </div>
         </section>
       </div>
     </div>
     <div class="settingsFoot">
       <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
-      <span>Semua perubahan tersimpan otomatis</span>
+      <span data-i18n="settings.autoSaved">Semua perubahan tersimpan otomatis</span>
     </div>
   </div>
 
   <div id="dlPanel" class="drawer" hidden>
     <div class="drawerHead">
-      <h2>Unduhan</h2>
-      <button id="dlMenuBtn" class="toolBtn" title="Opsi unduhan" aria-label="Opsi unduhan" aria-haspopup="menu" aria-expanded="false"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/></svg></button>
-      <button id="dlClose" class="toolBtn" title="Tutup panel" aria-label="Tutup panel unduhan"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
-      <div id="dlMenu" class="popMenu" hidden role="menu" aria-label="Opsi unduhan">
-        <button id="dlClearDone" class="popItem" role="menuitem">Bersihkan yang selesai</button>
+      <h2 data-i18n="dl.title">Unduhan</h2>
+      <button id="dlMenuBtn" class="toolBtn" title="Opsi unduhan" aria-label="Opsi unduhan" data-i18n-title="dl.menuTitle" data-i18n-aria="dl.menuTitle" aria-haspopup="menu" aria-expanded="false"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/></svg></button>
+      <button id="dlClose" class="toolBtn" title="Tutup panel" aria-label="Tutup panel unduhan" data-i18n-title="dl.closeTitle" data-i18n-aria="dl.closeAria"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+      <div id="dlMenu" class="popMenu" hidden role="menu" aria-label="Opsi unduhan" data-i18n-aria="dl.menuTitle">
+        <button id="dlClearDone" class="popItem" role="menuitem" data-i18n="dl.clearDone">Bersihkan yang selesai</button>
       </div>
     </div>
     <div id="dlList" class="drawerList"></div>
@@ -395,12 +396,12 @@
 
   <div id="inboxPanel" class="drawer" hidden>
     <div class="drawerHead">
-      <h2>Notifikasi</h2>
-      <button id="inboxMenuBtn" class="toolBtn" title="Opsi notifikasi" aria-label="Opsi notifikasi" aria-haspopup="menu" aria-expanded="false"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/></svg></button>
-      <button id="inboxClose" class="toolBtn" title="Tutup panel" aria-label="Tutup panel notifikasi"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
-      <div id="inboxMenu" class="popMenu" hidden role="menu" aria-label="Opsi notifikasi">
-        <button id="inboxMarkRead" class="popItem" role="menuitem">Tandai semua dibaca</button>
-        <button id="inboxClear" class="popItem" role="menuitem">Bersihkan</button>
+      <h2 data-i18n="inbox.title">Notifikasi</h2>
+      <button id="inboxMenuBtn" class="toolBtn" title="Opsi notifikasi" aria-label="Opsi notifikasi" data-i18n-title="inbox.menuTitle" data-i18n-aria="inbox.menuTitle" aria-haspopup="menu" aria-expanded="false"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/></svg></button>
+      <button id="inboxClose" class="toolBtn" title="Tutup panel" aria-label="Tutup panel notifikasi" data-i18n-title="dl.closeTitle" data-i18n-aria="inbox.closeAria"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+      <div id="inboxMenu" class="popMenu" hidden role="menu" aria-label="Opsi notifikasi" data-i18n-aria="inbox.menuTitle">
+        <button id="inboxMarkRead" class="popItem" role="menuitem" data-i18n="inbox.markRead">Tandai semua dibaca</button>
+        <button id="inboxClear" class="popItem" role="menuitem" data-i18n="inbox.clear">Bersihkan</button>
       </div>
     </div>
     <div id="inboxList" class="drawerList"></div>
@@ -408,176 +409,176 @@
 
   <div id="updatePanel" class="picker" role="dialog" aria-modal="true" aria-labelledby="updateTitle" hidden>
     <div class="pickerHead">
-      <h2 id="updateTitle">Update tersedia</h2>
+      <h2 id="updateTitle" data-i18n="update.title">Update tersedia</h2>
     </div>
     <div id="updateBody" class="updateBody"></div>
     <div id="updateNote" class="setHelp" hidden></div>
     <div class="pickerFoot">
-      <button id="updateBrowser" class="btnGhost">Buka di browser</button>
-      <button id="updateLater" class="btnGhost">Nanti saja</button>
-      <button id="updateDownload" class="btnPrimary">Unduh installer</button>
-      <button id="updateInstall" class="btnPrimary" hidden>Jalankan installer</button>
+      <button id="updateBrowser" class="btnGhost" data-i18n="link.external">Buka di browser</button>
+      <button id="updateLater" class="btnGhost" data-i18n="update.later">Nanti saja</button>
+      <button id="updateDownload" class="btnPrimary" data-i18n="update.download">Unduh installer</button>
+      <button id="updateInstall" class="btnPrimary" data-i18n="update.install" hidden>Jalankan installer</button>
     </div>
   </div>
 
   <div id="quickPanel" class="picker" role="dialog" aria-modal="true" aria-labelledby="quickTitle" hidden>
     <div class="pickerHead">
-      <h2 id="quickTitle">Perintah &amp; layanan</h2>
-      <input id="quickSearch" placeholder="Ketik untuk mencari layanan atau perintah…" aria-label="Cari layanan atau perintah" role="combobox" aria-expanded="true" aria-controls="quickList" aria-autocomplete="list"/>
+      <h2 id="quickTitle" data-i18n="quick.title">Perintah &amp; layanan</h2>
+      <input id="quickSearch" placeholder="Ketik untuk mencari layanan atau perintah…" aria-label="Cari layanan atau perintah" data-i18n-placeholder="quick.searchPlaceholder" data-i18n-aria="quick.searchAria" role="combobox" aria-expanded="true" aria-controls="quickList" aria-autocomplete="list"/>
     </div>
-    <div id="quickList" role="listbox" aria-label="Daftar perintah dan layanan"></div>
+    <div id="quickList" role="listbox" aria-label="Daftar perintah dan layanan" data-i18n-aria="quick.listAria"></div>
     <div class="quickFoot">
-      <span>↑↓ pilih · Enter buka · Esc tutup · &gt; perintah</span>
+      <span data-i18n="quick.footHint">↑↓ pilih · Enter buka · Esc tutup · &gt; perintah</span>
       <span id="quickActs" class="quickActs" hidden></span>
     </div>
   </div>
 
   <div id="groupPanel" class="picker" role="dialog" aria-modal="true" aria-labelledby="groupTitle" hidden>
-    <h2 id="groupTitle">Kelompok</h2>
-    <p class="muted">Hidupkan semua layanan dalam kelompok ini sekaligus. Batas "Hidup bareng" tetap berlaku seperti biasa.</p>
+    <h2 id="groupTitle" data-i18n="groupMenu.title">Kelompok</h2>
+    <p class="muted" data-i18n="groupPanel.desc">Hidupkan semua layanan dalam kelompok ini sekaligus. Batas "Hidup bareng" tetap berlaku seperti biasa.</p>
     <div class="pickerFoot">
-      <button id="groupCancel" class="btnGhost">Batal</button>
-      <button id="groupStart" class="btnPrimary">Mulai semua</button>
+      <button id="groupCancel" class="btnGhost" data-i18n="common.cancel">Batal</button>
+      <button id="groupStart" class="btnPrimary" data-i18n="groupPanel.startAll">Mulai semua</button>
     </div>
   </div>
 
   <div id="editPanel" class="picker" role="dialog" aria-modal="true" aria-labelledby="editTitle" hidden>
     <div class="pickerHead">
-      <h2 id="editTitle">Edit layanan</h2>
+      <h2 id="editTitle" data-i18n="edit.title">Edit layanan</h2>
       <span id="editPreview" class="tileIcon"></span>
     </div>
     <div class="editScroll">
       <div class="mgFormGrid">
-        <label>Nama layanan <input id="editName" maxlength="40"/></label>
-        <label>URL <input id="editUrl" type="url" spellcheck="false"/></label>
-        <label>Kelompok <input id="editGroup" maxlength="30" list="groupNames" placeholder="mis. Kerja (boleh kosong)"/></label>
+        <label><span data-i18n="edit.nameLabel">Nama layanan</span> <input id="editName" maxlength="40"/></label>
+        <label><span data-i18n="edit.urlLabel">URL</span> <input id="editUrl" type="url" spellcheck="false"/></label>
+        <label><span data-i18n="edit.groupLabel">Kelompok</span> <input id="editGroup" maxlength="30" list="groupNames" placeholder="mis. Kerja (boleh kosong)" data-i18n-placeholder="edit.groupPlaceholder"/></label>
       </div>
       <p id="editErr" class="mgWarn" hidden></p>
       <p id="editWarn" class="mgWarn" hidden></p>
       <div class="editSection">
-        <div class="editSecLabel">Ikon</div>
+        <div class="editSecLabel" data-i18n="edit.iconLabel">Ikon</div>
         <div class="iconModes" id="editModes">
-          <button type="button" data-mode="brand" id="modeBrand">Logo brand</button>
-          <button type="button" data-mode="glyph">Glyph</button>
-          <button type="button" data-mode="text">Teks</button>
-          <button type="button" data-mode="image" id="modeImage">Gambar</button>
+          <button type="button" data-mode="brand" id="modeBrand" data-i18n="edit.modeBrand">Logo brand</button>
+          <button type="button" data-mode="glyph" data-i18n="edit.modeGlyph">Glyph</button>
+          <button type="button" data-mode="text" data-i18n="edit.modeText">Teks</button>
+          <button type="button" data-mode="image" id="modeImage" data-i18n="edit.modeImage">Gambar</button>
         </div>
         <div id="glyphGrid" class="glyphGrid"></div>
-        <input id="editIconText" maxlength="2" placeholder="Inisial, mis. WA" aria-label="Teks ikon, 1 sampai 2 huruf"/>
+        <input id="editIconText" maxlength="2" placeholder="Inisial, mis. WA" aria-label="Teks ikon, 1 sampai 2 huruf" data-i18n-placeholder="edit.iconTextPlaceholder" data-i18n-aria="edit.iconTextAria"/>
         <div class="imgRow">
-          <img id="editImgPreview" class="iconPreview" alt="Pratinjau ikon layanan" hidden/>
-          <button id="editUploadBtn" class="btnGhost">Upload gambar (.jpg / .png / .ico)</button>
-          <button id="editRemoveImg" class="btnDanger" hidden>Hapus gambar</button>
+          <img id="editImgPreview" class="iconPreview" alt="Pratinjau ikon layanan" data-i18n-alt="picker.previewAlt" hidden/>
+          <button id="editUploadBtn" class="btnGhost" data-i18n="edit.uploadImage">Upload gambar (.jpg / .png / .ico)</button>
+          <button id="editRemoveImg" class="btnDanger" data-i18n="edit.removeImage" hidden>Hapus gambar</button>
           <input id="editIconFile" type="file" accept=".jpg,.jpeg,.png,.ico,image/jpeg,image/png,image/x-icon" hidden/>
         </div>
         <div id="hueRow" class="hueRow" hidden>
-          <span>Hue</span>
-          <input id="hueRange" type="range" min="-180" max="180" step="1" value="0" aria-label="Geser hue warna ikon gambar"/>
+          <span data-i18n="edit.hue">Hue</span>
+          <input id="hueRange" type="range" min="-180" max="180" step="1" value="0" aria-label="Geser hue warna ikon gambar" data-i18n-aria="edit.hueAria"/>
           <span id="hueVal" class="hueVal">0</span>
-          <button id="hueReset" class="btnGhost">Reset</button>
+          <button id="hueReset" class="btnGhost" data-i18n="edit.reset">Reset</button>
         </div>
         <p id="editIconMsg" class="iconMsg"></p>
       </div>
       <div class="colorRow">
-        <span>Warna tile</span>
+        <span data-i18n="edit.tileColor">Warna tile</span>
         <div id="editTilePalette" class="swatches"></div>
       </div>
       <div class="colorRow" id="editLogoColorRow">
-        <span>Warna logo</span>
+        <span data-i18n="edit.logoColor">Warna logo</span>
         <div id="editLogoPalette" class="swatches"></div>
       </div>
       <div class="editToggles">
-        <label class="mgSetItem"><input type="checkbox" id="editPin"/><span class="switchVisual" aria-hidden="true"></span><span>Pin (tetap hidup buat notif)</span></label>
-        <label class="mgSetItem"><input type="checkbox" id="editDisabled"/><span class="switchVisual" aria-hidden="true"></span><span>Nonaktifkan sementara</span></label>
-        <label class="mgSetItem"><span>Notifikasi</span>
-          <select id="editNotif" aria-label="Izin notifikasi layanan ini">
-            <option value="allow">Izinkan</option>
-            <option value="default">Ikuti bawaan</option>
-            <option value="deny">Tolak</option>
+        <label class="mgSetItem"><input type="checkbox" id="editPin"/><span class="switchVisual" aria-hidden="true"></span><span data-i18n="ctx.pin">Pin (tetap hidup buat notif)</span></label>
+        <label class="mgSetItem"><input type="checkbox" id="editDisabled"/><span class="switchVisual" aria-hidden="true"></span><span data-i18n="edit.disableTemp">Nonaktifkan sementara</span></label>
+        <label class="mgSetItem"><span data-i18n="perm.notif">Notifikasi</span>
+          <select id="editNotif" aria-label="Izin notifikasi layanan ini" data-i18n-aria="edit.notifAria">
+            <option value="allow" data-i18n="notif.allow">Izinkan</option>
+            <option value="default" data-i18n="notif.default">Ikuti bawaan</option>
+            <option value="deny" data-i18n="notif.deny">Tolak</option>
           </select>
         </label>
-        <label class="mgSetItem"><span>Mikrofon & kamera</span>
-          <select id="editMedia" aria-label="Izin mikrofon dan kamera layanan ini">
-            <option value="allow">Izinkan</option>
-            <option value="default">Ikuti bawaan</option>
-            <option value="deny">Tolak</option>
+        <label class="mgSetItem"><span data-i18n="edit.mediaLabel">Mikrofon &amp; kamera</span>
+          <select id="editMedia" aria-label="Izin mikrofon dan kamera layanan ini" data-i18n-aria="edit.mediaAria">
+            <option value="allow" data-i18n="notif.allow">Izinkan</option>
+            <option value="default" data-i18n="notif.default">Ikuti bawaan</option>
+            <option value="deny" data-i18n="notif.deny">Tolak</option>
           </select>
         </label>
       </div>
-      <button id="editAdblockBtn" class="btnGhost" hidden>Adblock YouTube</button>
+      <button id="editAdblockBtn" class="btnGhost" data-i18n="ctx.adblock" hidden>Adblock YouTube</button>
     </div>
     <div class="pickerFoot">
-      <button id="editDuplicate" class="btnGhost footLeft">Duplikat</button>
-      <button id="editCancel" class="btnGhost">Batal</button>
-      <button id="editSave" class="btnPrimary">Simpan</button>
+      <button id="editDuplicate" class="btnGhost footLeft" data-i18n="edit.duplicate">Duplikat</button>
+      <button id="editCancel" class="btnGhost" data-i18n="common.cancel">Batal</button>
+      <button id="editSave" class="btnPrimary" data-i18n="common.save">Simpan</button>
     </div>
   </div>
 
   <div id="confirmPanel" class="picker" role="dialog" aria-modal="true" aria-labelledby="confirmTitle" hidden>
     <div class="pickerHead">
-      <h2 id="confirmTitle">Hapus layanan</h2>
+      <h2 id="confirmTitle" data-i18n="manage.deleteService">Hapus layanan</h2>
     </div>
     <p id="confirmBody" class="confirmBody"></p>
     <div class="pickerFoot">
-      <button id="confirmCancel" class="btnGhost">Batal</button>
-      <button id="confirmOk" class="btnDanger">Hapus</button>
+      <button id="confirmCancel" class="btnGhost" data-i18n="common.cancel">Batal</button>
+      <button id="confirmOk" class="btnDanger" data-i18n="common.delete">Hapus</button>
     </div>
   </div>
 
   <div id="permPanel" class="picker" role="dialog" aria-modal="true" aria-labelledby="permTitle" hidden>
     <div class="pickerHead">
-      <h2 id="permTitle">Izin layanan</h2>
+      <h2 id="permTitle" data-i18n="perm.title">Izin layanan</h2>
     </div>
-    <p class="muted permIntro">Situs layanan ini bisa meminta izin berikut. Pilihanmu disimpan untuk layanan ini.</p>
+    <p class="muted permIntro" data-i18n="perm.intro">Situs layanan ini bisa meminta izin berikut. Pilihanmu disimpan untuk layanan ini.</p>
     <div class="permRows">
       <div class="permRow">
-        <span class="permLabel">Notifikasi</span>
-        <div class="permSeg" role="radiogroup" aria-label="Izin notifikasi">
-          <button type="button" role="radio" aria-checked="true" data-perm-kind="notif" data-perm-val="allow">Izinkan</button>
-          <button type="button" role="radio" aria-checked="false" data-perm-kind="notif" data-perm-val="deny">Tolak</button>
+        <span class="permLabel" data-i18n="perm.notif">Notifikasi</span>
+        <div class="permSeg" role="radiogroup" aria-label="Izin notifikasi" data-i18n-aria="perm.notifAria">
+          <button type="button" role="radio" aria-checked="true" data-perm-kind="notif" data-perm-val="allow" data-i18n="notif.allow">Izinkan</button>
+          <button type="button" role="radio" aria-checked="false" data-perm-kind="notif" data-perm-val="deny" data-i18n="notif.deny">Tolak</button>
         </div>
       </div>
       <div class="permRow">
-        <span class="permLabel">Mikrofon</span>
-        <div class="permSeg" role="radiogroup" aria-label="Izin mikrofon">
-          <button type="button" role="radio" aria-checked="true" data-perm-kind="media" data-perm-val="allow">Izinkan</button>
-          <button type="button" role="radio" aria-checked="false" data-perm-kind="media" data-perm-val="deny">Tolak</button>
+        <span class="permLabel" data-i18n="perm.mic">Mikrofon</span>
+        <div class="permSeg" role="radiogroup" aria-label="Izin mikrofon" data-i18n-aria="perm.micAria">
+          <button type="button" role="radio" aria-checked="true" data-perm-kind="media" data-perm-val="allow" data-i18n="notif.allow">Izinkan</button>
+          <button type="button" role="radio" aria-checked="false" data-perm-kind="media" data-perm-val="deny" data-i18n="notif.deny">Tolak</button>
         </div>
       </div>
       <div class="permRow">
-        <span class="permLabel">Kamera</span>
-        <div class="permSeg" role="radiogroup" aria-label="Izin kamera">
-          <button type="button" role="radio" aria-checked="true" data-perm-kind="media" data-perm-val="allow">Izinkan</button>
-          <button type="button" role="radio" aria-checked="false" data-perm-kind="media" data-perm-val="deny">Tolak</button>
+        <span class="permLabel" data-i18n="perm.cam">Kamera</span>
+        <div class="permSeg" role="radiogroup" aria-label="Izin kamera" data-i18n-aria="perm.camAria">
+          <button type="button" role="radio" aria-checked="true" data-perm-kind="media" data-perm-val="allow" data-i18n="notif.allow">Izinkan</button>
+          <button type="button" role="radio" aria-checked="false" data-perm-kind="media" data-perm-val="deny" data-i18n="notif.deny">Tolak</button>
         </div>
       </div>
     </div>
-    <p class="muted permNote">Mikrofon dan kamera berbagi satu izin. Bisa diubah kapan saja di dialog edit layanan.</p>
+    <p class="muted permNote" data-i18n="perm.note">Mikrofon dan kamera berbagi satu izin. Bisa diubah kapan saja di dialog edit layanan.</p>
     <div class="pickerFoot">
-      <button id="permSave" class="btnPrimary">Simpan</button>
+      <button id="permSave" class="btnPrimary" data-i18n="common.save">Simpan</button>
     </div>
   </div>
 
   <div id="groupNamePanel" class="picker" role="dialog" aria-modal="true" aria-labelledby="groupNameTitle" hidden>
     <div class="pickerHead">
-      <h2 id="groupNameTitle">Kelompok baru</h2>
+      <h2 id="groupNameTitle" data-i18n="manage.groupNewTitle">Kelompok baru</h2>
     </div>
-    <label class="groupNameLabel">Nama kelompok
-      <input id="groupNameInput" maxlength="30" placeholder="mis. Kerja" aria-label="Nama kelompok baru"/>
+    <label class="groupNameLabel"><span data-i18n="manage.groupNameLabel">Nama kelompok</span>
+      <input id="groupNameInput" maxlength="30" placeholder="mis. Kerja" aria-label="Nama kelompok baru" data-i18n-placeholder="manage.groupNamePlaceholder" data-i18n-aria="manage.groupNameAria"/>
     </label>
     <p id="groupNameErr" class="mgWarn" hidden></p>
     <div class="pickerFoot">
-      <button id="groupNameCancel" class="btnGhost">Batal</button>
-      <button id="groupNameSave" class="btnPrimary">Simpan</button>
+      <button id="groupNameCancel" class="btnGhost" data-i18n="common.cancel">Batal</button>
+      <button id="groupNameSave" class="btnPrimary" data-i18n="common.save">Simpan</button>
     </div>
   </div>
 
-  <div id="groupMenu" class="popMenu" role="menu" aria-label="Menu kelompok" tabindex="-1" hidden>
-    <div class="popTitle" id="groupMenuTitle">Kelompok</div>
-    <button class="popItem" id="groupMenuRename" role="menuitem">Ganti nama</button>
-    <button class="popItem" id="groupMenuMoveUp" role="menuitem">Pindah ke atas</button>
-    <button class="popItem" id="groupMenuMoveDown" role="menuitem">Pindah ke bawah</button>
-    <button class="popItem" id="groupMenuDelete" role="menuitem">Hapus kelompok</button>
+  <div id="groupMenu" class="popMenu" role="menu" aria-label="Menu kelompok" data-i18n-aria="groupMenu.aria" tabindex="-1" hidden>
+    <div class="popTitle" id="groupMenuTitle" data-i18n="groupMenu.title">Kelompok</div>
+    <button class="popItem" id="groupMenuRename" role="menuitem" data-i18n="groupMenu.rename">Ganti nama</button>
+    <button class="popItem" id="groupMenuMoveUp" role="menuitem" data-i18n="groupMenu.moveUp">Pindah ke atas</button>
+    <button class="popItem" id="groupMenuMoveDown" role="menuitem" data-i18n="groupMenu.moveDown">Pindah ke bawah</button>
+    <button class="popItem" id="groupMenuDelete" role="menuitem" data-i18n="groupMenu.delete">Hapus kelompok</button>
   </div>
 
   <datalist id="groupNames"></datalist>
@@ -588,17 +589,18 @@
        from Rust (set_services_visible) before it appears. -->
   <div id="lockScreen" hidden>
     <div class="lockCard">
-      <div class="naTile">Na</div>
-      <h1>Sodium terkunci</h1>
+      <div class="naTile">Lu</div>
+      <h1 data-i18n="lock.screenTitle">Ludiem terkunci</h1>
       <input id="lockPin" type="password" inputmode="numeric" autocomplete="off" maxlength="6" placeholder="PIN" aria-label="PIN"/>
       <p class="lockMsg" id="lockMsg" hidden></p>
-      <button id="lockUnlockBtn" class="btnPrimary">Buka</button>
-      <button id="lockHelloBtn" class="btnGhost" hidden>Buka dengan Windows Hello</button>
-      <button id="lockForgot" class="lockLink">Lupa PIN</button>
-      <p class="lockForgotText" id="lockForgotText" hidden>Buka dengan Windows Hello bila aktif. Bila tidak, kunci hanya bisa diatur ulang dari luar aplikasi — petunjuk lengkapnya ada di Pengaturan → Keamanan, bagian Kunci Aplikasi. Sesi login Anda tidak hilang.</p>
+      <button id="lockUnlockBtn" class="btnPrimary" data-i18n="lock.unlock">Buka</button>
+      <button id="lockHelloBtn" class="btnGhost" data-i18n="settings.security.helloToggle" hidden>Buka dengan Windows Hello</button>
+      <button id="lockForgot" class="lockLink" data-i18n="lock.forgot">Lupa PIN</button>
+      <p class="lockForgotText" id="lockForgotText" data-i18n="lock.forgotText" hidden>Buka dengan Windows Hello bila aktif. Bila tidak, kunci hanya bisa diatur ulang dari luar aplikasi — petunjuk lengkapnya ada di Pengaturan → Keamanan, bagian Kunci Aplikasi. Sesi login Anda tidak hilang.</p>
     </div>
   </div>
 
+<script src="i18n.js"></script>
 <script src="icons.js"></script>
 <script src="main.js"></script>
 </body>
